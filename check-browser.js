@@ -46,10 +46,11 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
   await p.waitForSelector('[data-repo="new-thing"].tool');
   await shot(p, 'overview');
 
-  // a new repository, a release and a missing release
+  // a new repository, a file with a fixed name, and one from the newest release
   assert.ok((await names(p)).includes('Back-up van web-apps'));
-  assert.match(await p.locator('.tool[data-repo="sanger-rebasecaller"] .main').getAttribute('href'), /download\/v1\.2\.0\/Sanger-Rebasecaller\.html$/);
-  assert.strictEqual(await p.locator('.tool[data-repo="report-checker"] .how').textContent(), 'Nog geen download');
+  assert.match(await p.locator('.tool[data-repo="sanger-rebasecaller"] .main').getAttribute('href'), /latest\/download\/Sanger-Rebasecaller\.html$/);
+  assert.match(await p.locator('.tool[data-repo="MinePather"] .main').getAttribute('href'), /download\/v1\.2\.0\/a\.jar$/);
+  assert.ok(p.state.calls < 10, `${p.state.calls} questions to GitHub`);
   assert.strictEqual(await p.locator('.lane').count(), await p.locator('.tool').count());
 
   // search

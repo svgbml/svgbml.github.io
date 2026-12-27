@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.1'; // same as version.json
+const VERSION = '1.0.2'; // same as version.json
 const FILES = ['./', 'app.js', 'portal.js', 'text.js', 'style.css']; // what an update fetches again
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

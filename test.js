@@ -18,6 +18,7 @@ test('tools.json is complete', () => {
     assert.match(t.repo, /^[\w.-]+$/);
     assert.ok(ids.includes(t.group), `${t.repo}: unknown group ${t.group}`);
     for (const l of ['nl', 'en']) { assert.ok(t[l], `${t.repo}: no ${l} text`); assert.ok(typeof t.name === 'string' || t.name[l], `${t.repo}: no ${l} name`); }
+    if (t.file) assert.match(t.file, /^[\w.-]+\.(html|apk)$/);
     for (const u of [t.web, t.demo]) if (u) assert.match(u, /^https:\/\//);
   }
   assert.strictEqual(new Set(data.tools.map((t) => t.repo.toLowerCase())).size, data.tools.length, 'a tool is listed twice');
@@ -59,7 +60,9 @@ test('a tool that waits shows up only when its repository is public', () => {
   assert.strictEqual(has(null), false); assert.strictEqual(has(live([]))  , false); assert.strictEqual(has(live([repo('soon')])), true);
 });
 test('the button never promises a download that is not there', () => {
-  const get = (releases) => catalog(data, live([], releases)).find((t) => t.repo === 'report-checker');
+  const one = (more) => ({ ...data, tools: [{ repo: 'report-checker', name: 'x', group: 'lab', nl: 'x', en: 'x', release: 'html', ...more }] });
+  const get = (releases, more) => catalog(one(more), live([], releases))[0];
+  assert.strictEqual(get({}, { file: 'A.html' }).main.url, 'https://github.com/svgbml/report-checker/releases/latest/download/A.html');
   assert.deepStrictEqual([get({}).main.kind, get({}).missing], ['download', false]); // not known: the releases page
   assert.deepStrictEqual([get({ 'report-checker': null }).main.kind, get({ 'report-checker': null }).missing], ['code', true]);
   assert.strictEqual(get({ 'report-checker': { version: '1', url: 'https://github.com/svgbml/r', system: 'html' } }).main.url, 'https://github.com/svgbml/r');
@@ -71,11 +74,11 @@ test('releaseOf links to the file if there is one, otherwise to the release', ()
   assert.strictEqual(releaseOf({ tag_name: 'v1', html_url: 'https://elsewhere.example/', assets: [] }), null);
 });
 test('refresh asks GitHub little, and keeps what it knew when GitHub refuses', async () => {
-  const d = { groups: [], hide: ['me'], tools: [{ repo: 'web', web: 'https://a' }, { repo: 'file', release: 'html' }] };
+  const d = { groups: [], hide: ['me'], tools: [{ repo: 'web', web: 'https://a' }, { repo: 'file', release: 'html' }, { repo: 'named', release: 'html', file: 'N.html' }] };
   let asked = [], refuse = false, pushed = 'a';
   const get = async (u) => {
     asked.push(u.split('/').slice(4).join('/').split('?')[0]);
-    if (u.includes('/users/')) return ['me', 'web', 'file', 'fresh'].map((n) => repo(n, { pushed_at: pushed }));
+    if (u.includes('/users/')) return ['me', 'web', 'file', 'named', 'fresh'].map((n) => repo(n, { pushed_at: pushed }));
     if (refuse) throw Object.assign(new Error(), { status: 403 });
     if (u.includes('fresh')) throw Object.assign(new Error(), { status: 404 });
     return { tag_name: 'v2', html_url: 'https://github.com/svgbml/file/r', assets: [] };

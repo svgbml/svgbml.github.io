@@ -25,7 +25,7 @@ Een nieuwe openbare repository komt vanzelf bij *Nieuw*, met de beschrijving die
 Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`](tools.json):
 
 ```json
-{ "repo": "rain-window", "name": { "nl": "Regenvenster", "en": "Rain Window" }, "group": "daily", "release": "html",
+{ "repo": "rain-window", "name": { "nl": "Regenvenster", "en": "Rain Window" }, "group": "daily", "release": "html", "file": "Rain-Window.html",
   "nl": "Kiest het droogste moment om te vertrekken.", "en": "Picks the driest time to leave.", "words": "weer weather regen" }
 ```
 
@@ -36,6 +36,7 @@ Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`]
 | `group` | een `id` uit `groups` |
 | `web` | adres van de web-app, als die er is |
 | `release` | wat er bij *Releases* staat: `html` voor één bestand voor de browser, anders bijvoorbeeld `Windows` of `Android` |
+| `file` | naam van dat bestand, als die bij elke versie gelijk blijft. De knop haalt dan altijd de nieuwste versie op |
 | `demo` | adres van een voorbeeld |
 | `words` | extra zoekwoorden en bestandstypen |
 | `wait` | `true`: pas tonen als de repository openbaar is |
@@ -44,7 +45,7 @@ In `hide` staan repositories die niet in de lijst horen.
 
 ## Verbinding met internet
 
-De pagina vraagt aan `api.github.com` welke openbare repositories en versies er zijn, hoogstens één keer per uur. Je zoektekst blijft in je browser. GitHub staat zonder account [60 verzoeken per uur per internetadres](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) toe. Is dat op, dan werkt de lijst gewoon, maar kunnen nieuwe tools en versienummers ontbreken.
+De pagina vraagt aan `api.github.com` welke openbare repositories er zijn, hoogstens één keer per uur. Alleen voor tools zonder `file` vraagt hij ook naar de nieuwste versie. Je zoektekst blijft in je browser. GitHub staat zonder account [60 verzoeken per uur per internetadres](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) toe. Is dat op, dan werkt de lijst gewoon, maar kunnen nieuwe tools en versienummers ontbreken.
 
 ## Voor ontwikkelaars
 
@@ -55,7 +56,7 @@ node --test             # tests, ook of tools.json klopt
 node check-browser.js   # de pagina in een echte browser (vraagt Playwright)
 ```
 
-Getest in Chromium, ook op telefoonformaat, met nagemaakte antwoorden van GitHub (ook de versienummers op de afbeelding). Niet getest in Firefox of Safari.
+Getest in Chromium, ook op telefoonformaat. Niet getest in Firefox of Safari.
 
 Nieuwe versie van de pagina: verhoog `VERSION` in `app.js` en het nummer in `version.json`. Voor een wijziging in `tools.json` is dat niet nodig.
 

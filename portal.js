@@ -34,7 +34,9 @@ const siteOf = (r) => safeUrl(r.homepage) || (r.has_pages ? `https://${OWNER}.gi
 
 // main: the one button a tool gets. more: smaller links next to it.
 function complete(t, live) {
-  const code = REPO_URL + t.repo, known = live && t.repo in live.releases, rel = known ? live.releases[t.repo] : null;
+  const code = REPO_URL + t.repo, known = !!t.file || (live && t.repo in live.releases);
+  // GitHub sends this address on to the newest release, so a known file name needs no question.
+  const rel = t.file ? { url: `${code}/releases/latest/download/${t.file}`, version: '', system: t.release } : known ? live.releases[t.repo] : null;
   const system = rel && rel.system ? rel.system : t.release === 'any' ? '' : t.release;
   const download = !t.release || (known && !rel) ? null
     : rel ? { kind: 'download', url: rel.url, version: rel.version, system }
@@ -86,7 +88,7 @@ async function refresh(data, old, get, now = Date.now()) {
   const repos = list.map(({ name, description, homepage, has_pages, topics, fork, archived, pushed_at }) => ({ name, description, homepage, has_pages, topics, fork, archived, pushed_at }));
   const live = { at: now, repos, releases: {}, asked: {} };
   const listed = new Map(data.tools.map((t) => [t.repo, t]));
-  const want = repos.filter((r) => !data.hide.includes(r.name) && !r.fork && !r.archived && (!listed.has(r.name) || listed.get(r.name).release));
+  const want = repos.filter((r) => !data.hide.includes(r.name) && !r.fork && !r.archived && (!listed.has(r.name) || (listed.get(r.name).release && !listed.get(r.name).file)));
   await Promise.all(want.map(async ({ name, pushed_at }) => {
     const before = old && old.asked[name];
     if (before && old.releases[name] && before.pushed === pushed_at && now - before.at < 24 * HOUR) { live.releases[name] = old.releases[name]; live.asked[name] = before; return; }
