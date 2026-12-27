@@ -78,7 +78,8 @@ function releaseOf(json) {
   return { version: String(json.tag_name || '').replace(/^v(?=\d)/, ''), url, system };
 }
 // Asks as little as possible: GitHub allows 60 questions an hour per internet address without an account.
-// A release is asked for again when the repository changed or after a day.
+// A release is asked for again when the repository changed or after a day;
+// a tool without a release is checked every time, because the first one may just be on its way.
 async function refresh(data, old, get, now = Date.now()) {
   if (old && now - old.at < HOUR && now >= old.at) return old;
   const list = await get(`https://api.github.com/users/${OWNER}/repos?per_page=100&sort=pushed`);
@@ -88,7 +89,7 @@ async function refresh(data, old, get, now = Date.now()) {
   const want = repos.filter((r) => !data.hide.includes(r.name) && !r.fork && !r.archived && (!listed.has(r.name) || listed.get(r.name).release));
   await Promise.all(want.map(async ({ name, pushed_at }) => {
     const before = old && old.asked[name];
-    if (before && before.pushed === pushed_at && now - before.at < 24 * HOUR) { live.releases[name] = old.releases[name]; live.asked[name] = before; return; }
+    if (before && old.releases[name] && before.pushed === pushed_at && now - before.at < 24 * HOUR) { live.releases[name] = old.releases[name]; live.asked[name] = before; return; }
     try { live.releases[name] = releaseOf(await get(`https://api.github.com/repos/${OWNER}/${name}/releases/latest`)); } catch (e) {
       if (e.status === 404) live.releases[name] = null; // no release
       else { if (before) { live.releases[name] = old.releases[name]; live.asked[name] = before; } return; } // unknown: keep what we had

@@ -32,9 +32,10 @@ test('version.json and app.js have the same version', () => {
   assert.strictEqual(JSON.parse(read('version.json')).version, read('app.js').match(/VERSION = '([^']+)'/)[1]);
 });
 test('search finds tools by file type, subject and name, in both languages', () => {
-  assert.deepStrictEqual(names('.ab1').sort(), ['sanger-rebasecaller', 'sequencer-run-monitor', 'trace-anonymiser']);
+  assert.deepStrictEqual(names('.ab1').sort(), ['sanger-rebasecaller', 'sequencer-run-monitor', 'species-finder', 'trace-anonymiser']);
   assert.deepStrictEqual(names('.fsa').sort(), ['str-practice-cases', 'str-profile-viewer', 'trace-anonymiser']);
-  assert.strictEqual(names('docx')[0], 'report-checker');
+  assert.deepStrictEqual(names('.docx').sort(), ['protocol-comparer', 'report-checker', 'retraction-checker']);
+  assert.strictEqual(names('eds')[0], 'raw-qpcr-viewer'); assert.strictEqual(names('regen')[0], 'rain-window');
   assert.strictEqual(names('trein')[0], 'ov-tool'); assert.strictEqual(names('train delays')[0], 'ov-tool');
   assert.strictEqual(names('LABKIT')[0], 'labkit_public');
   assert.strictEqual(names('labk')[0], 'labkit_public');
@@ -46,15 +47,16 @@ test('a word in the name counts more than one in the description', () => {
   assert.deepStrictEqual(names('beta', tools), ['b', 'a']);
 });
 test('a new public repository appears by itself; hidden, forked and archived ones do not', () => {
-  const c = catalog(data, live([repo('rain-window', { has_pages: true }), repo('gel-thing', { topics: ['lab'] }), repo('svgbml'), repo('a-fork', { fork: true }), repo('old', { archived: true })],
+  const c = catalog(data, live([repo('new-thing', { has_pages: true }), repo('gel-thing', { topics: ['lab'] }), repo('svgbml'), repo('a-fork', { fork: true }), repo('old', { archived: true })],
     { 'gel-thing': { version: '1.2.0', url: 'https://github.com/svgbml/gel-thing/x.html', system: 'html' } }));
   const auto = c.filter((t) => t.auto);
-  assert.deepStrictEqual(auto.map((t) => [t.repo, t.name, t.group, t.main.kind]), [['rain-window', 'Rain window', 'new', 'open'], ['gel-thing', 'Gel thing', 'lab', 'download']]);
-  assert.strictEqual(auto[0].main.url, 'https://svgbml.github.io/rain-window/');
+  assert.deepStrictEqual(auto.map((t) => [t.repo, t.name, t.group, t.main.kind]), [['new-thing', 'New thing', 'new', 'open'], ['gel-thing', 'Gel thing', 'lab', 'download']]);
+  assert.strictEqual(auto[0].main.url, 'https://svgbml.github.io/new-thing/');
 });
 test('a tool that waits shows up only when its repository is public', () => {
-  const has = (l) => catalog(data, l).some((t) => t.repo === 'web-app-backup');
-  assert.strictEqual(has(null), false); assert.strictEqual(has(live([]))  , false); assert.strictEqual(has(live([repo('web-app-backup')])), true);
+  const waiting = { ...data, tools: [{ repo: 'soon', name: 'Soon', group: 'lab', wait: true, nl: 'x', en: 'x' }] };
+  const has = (l) => catalog(waiting, l).some((t) => t.repo === 'soon');
+  assert.strictEqual(has(null), false); assert.strictEqual(has(live([]))  , false); assert.strictEqual(has(live([repo('soon')])), true);
 });
 test('the button never promises a download that is not there', () => {
   const get = (releases) => catalog(data, live([], releases)).find((t) => t.repo === 'report-checker');
@@ -82,7 +84,7 @@ test('refresh asks GitHub little, and keeps what it knew when GitHub refuses', a
   assert.deepStrictEqual(asked.sort(), ['svgbml/file/releases/latest', 'svgbml/fresh/releases/latest', 'svgbml/repos']);
   assert.strictEqual(one.releases.file.version, '2'); assert.strictEqual(one.releases.fresh, null);
   asked = []; assert.strictEqual(await refresh(d, one, get, HOUR / 2), one); assert.strictEqual(asked.length, 0);
-  asked = []; await refresh(d, one, get, 2 * HOUR); assert.strictEqual(asked.length, 1); // nothing changed: only the list
+  asked = []; await refresh(d, one, get, 2 * HOUR); assert.deepStrictEqual(asked.sort(), ['svgbml/fresh/releases/latest', 'svgbml/repos']); // nothing changed: the list, and whether the missing release is there
   asked = []; refuse = true; pushed = 'b';
   const two = await refresh(d, one, get, 2 * HOUR);
   assert.strictEqual(asked.length, 3); assert.strictEqual(two.releases.file.version, '2');

@@ -8,7 +8,7 @@ const shots = process.argv[2];
 const SITE = 'https://svgbml.github.io/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const RELEASES = { 'sanger-rebasecaller': 'Sanger-Rebasecaller.html', 'trace-anonymiser': 'Trace-Anonymiser.html', labkit_public: 'Labkit-setup.exe', 'NewsFeeder-releases': 'NewsFeeder.apk', 'pocket-puzzles-releases': 'PocketPuzzles.apk', MinePather: 'a.jar', 'ov-tool': 'OV-tool.apk' };
-const listed = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'))).tools.filter((t) => t.repo !== 'tool-starter').map((t) => t.repo);
+const listed = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'))).tools.map((t) => t.repo);
 const repo = (name, more = {}) => ({ name, description: 'Zoekt het droogste moment om te vertrekken.', homepage: '', has_pages: false, topics: [], fork: false, archived: false, pushed_at: 'a', ...more });
 
 async function open(browser, { github = 'ok', version = null, ...options } = {}) {
@@ -19,7 +19,7 @@ async function open(browser, { github = 'ok', version = null, ...options } = {})
     if (u.host === 'api.github.com') {
       state.calls++;
       if (github !== 'ok') return json({ message: 'rate limit' }, 403);
-      if (u.pathname.startsWith('/users/')) return json([...listed.map((n) => repo(n)), repo('rain-window', { has_pages: true }), repo('svgbml')]);
+      if (u.pathname.startsWith('/users/')) return json([...listed.map((n) => repo(n)), repo('new-thing', { has_pages: true }), repo('svgbml')]);
       const name = u.pathname.split('/')[3], f = RELEASES[name], base = `https://github.com/svgbml/${name}/releases/`;
       return f ? json({ tag_name: 'v1.2.0', html_url: `${base}tag/v1.2.0`, assets: [{ name: f, browser_download_url: `${base}download/v1.2.0/${f}` }] }) : json({}, 404);
     }
@@ -43,19 +43,19 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
 (async () => {
   const browser = await chromium.launch();
   const p = await open(browser, { deviceScaleFactor: 2 });
-  await p.waitForSelector('[data-repo="rain-window"].tool');
+  await p.waitForSelector('[data-repo="new-thing"].tool');
   await shot(p, 'overview');
 
-  // a new repository, a tool that waited, a release and a missing release
-  assert.ok((await names(p)).includes('Back-up van web-apps')); assert.ok(!(await names(p)).includes('Tool starter'));
+  // a new repository, a release and a missing release
+  assert.ok((await names(p)).includes('Back-up van web-apps'));
   assert.match(await p.locator('.tool[data-repo="sanger-rebasecaller"] .main').getAttribute('href'), /download\/v1\.2\.0\/Sanger-Rebasecaller\.html$/);
   assert.strictEqual(await p.locator('.tool[data-repo="report-checker"] .how').textContent(), 'Nog geen download');
   assert.strictEqual(await p.locator('.lane').count(), await p.locator('.tool').count());
 
   // search
   await p.keyboard.press('/'); await p.keyboard.type('.ab1');
-  assert.deepStrictEqual((await names(p)).sort(), ['Sanger Rebasecaller', 'Sequencer Run Monitor', 'Trace-anonimiseerder']);
-  assert.strictEqual(await p.locator('.lane:not(.off)').count(), 3);
+  assert.deepStrictEqual((await names(p)).sort(), ['Sanger Rebasecaller', 'Sequencer Run Monitor', 'Soortzoeker', 'Trace-anonimiseerder']);
+  assert.strictEqual(await p.locator('.lane:not(.off)').count(), 4);
   await shot(p, 'search');
   await p.fill('#q', '<img src=x>zzz'); assert.match(await p.textContent('#status'), /Geen tool gevonden/);
   await p.click('#clear'); assert.strictEqual(await p.inputValue('#q'), '');
@@ -87,7 +87,7 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
   await no.waitForSelector('#note:visible'); assert.ok((await names(no)).length >= 18); assert.deepStrictEqual(no.errors, []);
 
   for (const [name, o] of [['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
-    const q = await open(browser, o); await q.waitForSelector('[data-repo="rain-window"].tool');
+    const q = await open(browser, o); await q.waitForSelector('[data-repo="new-thing"].tool');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: scrolls sideways`);
     await shot(q, name);
   }

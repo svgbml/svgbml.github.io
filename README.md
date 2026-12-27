@@ -25,7 +25,7 @@ Een nieuwe openbare repository komt vanzelf bij *Nieuw*, met de beschrijving die
 Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`](tools.json):
 
 ```json
-{ "repo": "rain-window", "name": { "nl": "Regenvenster", "en": "Rain window" }, "group": "daily", "release": "html",
+{ "repo": "rain-window", "name": { "nl": "Regenvenster", "en": "Rain Window" }, "group": "daily", "release": "html",
   "nl": "Kiest het droogste moment om te vertrekken.", "en": "Picks the driest time to leave.", "words": "weer weather regen" }
 ```
 
