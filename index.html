@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Alle tools van svgbml op één pagina, met zoeken. All tools by svgbml on one page, with search.">
+<meta name="color-scheme" content="light dark">
+<title>Tools van svgbml</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 data-t="head"></h1>
+  <div class="bar">
+    <button type="button" id="update" class="solid" hidden></button>
+    <button type="button" id="about" data-t="about"></button>
+    <button type="button" id="lang"></button>
+  </div>
+</header>
+<div id="gel" aria-hidden="true"></div>
+<main>
+  <form id="search" role="search">
+    <label for="q" data-t="find"></label>
+    <input type="search" id="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+  </form>
+  <div id="groups" role="group"></div>
+  <p id="status" role="status"></p>
+  <div id="list"></div>
+  <p id="note" hidden></p>
+</main>
+<dialog id="aboutBox" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle" data-t="about"></h2>
+  <ul id="aboutList"></ul>
+  <p id="own"></p>
+  <form method="dialog"><button class="solid" data-t="close"></button></form>
+</dialog>
+<script src="portal.js"></script>
+<script src="text.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

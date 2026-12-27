@@ -1,0 +1,62 @@
+# Toolportaal
+
+Eén pagina om al mijn tools te vinden en te openen: **[svgbml.github.io](https://svgbml.github.io/)**
+
+Zoek op naam, onderwerp of bestandstype. Typ bijvoorbeeld `.ab1` en je ziet welke tools dat bestand openen.
+
+*English: one page to find and open all my tools. Search by name, subject or file type. The page has an English button.*
+
+![Het portaal met een gel waarin elke tool een baan heeft, een zoekveld en de lijst met tools](docs/portaal.png)
+
+## Wat het kan
+
+- Zoeken in het Nederlands en Engels, en kiezen per soort
+- Web-apps openen, en van de andere tools de nieuwste versie downloaden
+- Tools vastzetten, zodat ze bovenaan staan
+- Nieuwe openbare repositories vanzelf laten zien
+- Zichzelf bijwerken: is er een nieuwe versie van de pagina, dan verschijnt er een knop
+
+In de gel heeft elke tool een baan. De bandjes zijn de letters van de naam, met de A bovenaan. Klik op een baan om naar de tool te gaan.
+
+## Een tool toevoegen
+
+Een nieuwe openbare repository komt vanzelf bij *Nieuw*, met de beschrijving die op GitHub staat. Geef de repository het topic `lab`, `study`, `daily`, `games` of `build` en hij komt direct in die groep.
+
+Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`](tools.json):
+
+```json
+{ "repo": "rain-window", "name": { "nl": "Regenvenster", "en": "Rain window" }, "group": "daily", "release": "html",
+  "nl": "Kiest het droogste moment om te vertrekken.", "en": "Picks the driest time to leave.", "words": "weer weather regen" }
+```
+
+| Veld | Betekenis |
+| --- | --- |
+| `repo` | naam van de repository |
+| `name`, `nl`, `en` | naam en beschrijving; de naam mag ook één tekst zijn |
+| `group` | een `id` uit `groups` |
+| `web` | adres van de web-app, als die er is |
+| `release` | wat er bij *Releases* staat: `html` voor één bestand voor de browser, anders bijvoorbeeld `Windows` of `Android` |
+| `demo` | adres van een voorbeeld |
+| `words` | extra zoekwoorden en bestandstypen |
+| `wait` | `true`: pas tonen als de repository openbaar is |
+
+In `hide` staan repositories die niet in de lijst horen.
+
+## Verbinding met internet
+
+De pagina vraagt aan `api.github.com` welke openbare repositories en versies er zijn, hoogstens één keer per uur. Je zoektekst blijft in je browser. GitHub staat zonder account [60 verzoeken per uur per internetadres](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) toe. Is dat op, dan werkt de lijst gewoon, maar kunnen nieuwe tools en versienummers ontbreken.
+
+## Voor ontwikkelaars
+
+Gewone HTML, CSS en JavaScript, zonder build: het is een webpagina die GitHub Pages rechtstreeks kan tonen. `portal.js` maakt de lijst en zoekt, `app.js` is de interface, `text.js` bevat de teksten.
+
+```
+node --test             # tests, ook of tools.json klopt
+node check-browser.js   # de pagina in een echte browser (vraagt Playwright)
+```
+
+Getest in Chromium, ook op telefoonformaat, met nagemaakte antwoorden van GitHub (ook de versienummers op de afbeelding). Niet getest in Firefox of Safari.
+
+Nieuwe versie van de pagina: verhoog `VERSION` in `app.js` en het nummer in `version.json`. Voor een wijziging in `tools.json` is dat niet nodig.
+
+Het lettertype is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), onder de [SIL Open Font License](bricolage-LICENSE.txt).
