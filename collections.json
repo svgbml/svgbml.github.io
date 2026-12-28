@@ -76,6 +76,7 @@
       "tools": [
         { "repo": "tool-starter", "nl": "Beginnen met het sjabloon", "en": "Start from the template" },
         { "repo": "translation-checker", "nl": "Ontbrekende vertalingen vinden", "en": "Find missing translations" },
+        { "repo": "browser-test-runner", "nl": "Uitproberen in Firefox, Safari en op telefoonformaat", "en": "Try it in Firefox, Safari and at phone size" },
         { "repo": "pre-publish-checker", "nl": "Persoonsgegevens en sleutels vinden", "en": "Find personal data and keys" },
         { "repo": "readme-screenshots", "nl": "Afbeeldingen in de README actueel houden", "en": "Keep the pictures in the README current" },
         { "repo": "release-notes-writer", "nl": "Bericht bij de nieuwe versie schrijven", "en": "Write the notes for the new version" },
