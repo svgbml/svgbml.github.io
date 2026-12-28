@@ -110,6 +110,22 @@ function newsOf(news, tools) {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
+// Collections from collections.json with their tools: the listed ones first, then every other tool that fits "match".
+// A tool that is not on the page is left out, and so is an empty collection.
+function setsOf(sets, tools) {
+  return sets.map((s) => {
+    const list = s.tools.map(({ repo, nl, en }) => ({ tool: tools.find((t) => t.repo === repo), nl, en })).filter((x) => x.tool);
+    if (s.match) for (const tool of tools) if (tool.group === s.match.group && wordsOf(tool.words).includes(plain(s.match.word)) && !list.some((x) => x.tool === tool)) list.push({ tool });
+    return { ...s, list };
+  }).filter((s) => s.list.length);
+}
+// A collection is found by its own words or by those of its tools; its own words come first.
+function searchSets(sets, groups, query) {
+  const asked = wordsOf(query);
+  const own = sets.filter((s) => { const w = wordsOf([s.nl, s.en, s.textNl, s.textEn].join(' ')); return asked.every((a) => w.some((x) => x.startsWith(a))); });
+  return [...own, ...sets.filter((s) => !own.includes(s) && search(s.list.map((x) => x.tool), groups, query).length)];
+}
+
 // Bands for the lane of a tool: one for each letter of its name, A at the top.
 function bandsOf(name) {
   const count = new Map();
@@ -117,4 +133,4 @@ function bandsOf(name) {
   return [...count].map(([c, n]) => ({ at: 'abcdefghijklmnopqrstuvwxyz'.indexOf(c) / 25, n }));
 }
 
-if (typeof module !== 'undefined') module.exports = { newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, wordsOf, HOUR };
+if (typeof module !== 'undefined') module.exports = { setsOf, searchSets, newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, wordsOf, HOUR };

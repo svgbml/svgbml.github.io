@@ -5,7 +5,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { summary, collect } = require('./news.js');
-const { newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, HOUR } = require('./portal.js');
+const { setsOf, searchSets, newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, HOUR } = require('./portal.js');
+const { readCode, receive, cleanStore, weakest, sum } = require('./progress.js');
 const { TEXT } = require('./text.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const data = JSON.parse(read('tools.json'));
@@ -123,4 +124,57 @@ test('the page shows only releases of its own tools, newest first, and refuses o
   const items = [item('rain-window', '2026-01-01T00:00:00Z'), item('ov-tool', '2026-02-01T00:00:00Z'), item('unknown', '2026-02-01T00:00:00Z'), item('MinePather', '2026-02-01T00:00:00Z', 'javascript:alert(1)')];
   assert.deepStrictEqual(newsOf({ at: '2026-02-02T00:00:00Z', items }, catalog(data, null)).map((n) => n.repo), ['ov-tool', 'rain-window']);
   assert.strictEqual(newsOf(null, []), null); assert.strictEqual(newsOf({ items: 3 }, []), null);
+});
+test('collections.json is complete and uses only tools that are listed', () => {
+  const { collections } = JSON.parse(read('collections.json')), repos = data.tools.map((t) => t.repo);
+  assert.strictEqual(new Set(collections.map((c) => c.id)).size, collections.length);
+  for (const c of collections) {
+    assert.match(c.id, /^[a-z-]+$/);
+    for (const k of ['nl', 'en', 'textNl', 'textEn']) assert.ok(c[k], `${c.id}: no ${k}`);
+    for (const x of c.tools) { assert.ok(repos.includes(x.repo), `${c.id}: ${x.repo} is not in tools.json`); assert.strictEqual(!x.nl, !x.en, `${c.id}: ${x.repo} has a note in one language`); }
+    assert.strictEqual(new Set(c.tools.map((x) => x.repo)).size, c.tools.length, `${c.id}: a tool is listed twice`);
+    if (c.match) assert.ok(data.groups.some((g) => g.id === c.match.group));
+  }
+});
+test('a collection keeps its order, and new tools that fit join by themselves', () => {
+  const tool = (repo, group, words) => ({ repo, name: repo, nl: '', en: '', group, words });
+  const tools = [tool('b', 'study', 'forensisch'), tool('a', 'study', 'forensisch glas'), tool('c', 'lab', 'forensisch'), tool('d', 'study', 'dna')];
+  const set = { id: 'x', nl: 'Oefenen', en: 'Practice', textNl: '', textEn: '', match: { group: 'study', word: 'forensisch' }, tools: [{ repo: 'gone' }, { repo: 'a', nl: 'eerst', en: 'first' }] };
+  const [one] = setsOf([set, { ...set, match: undefined, tools: [{ repo: 'gone' }] }], tools);
+  assert.deepStrictEqual(one.list.map((x) => [x.tool.repo, x.nl]), [['a', 'eerst'], ['b', undefined]]);
+  assert.strictEqual(setsOf([{ ...set, match: undefined, tools: [] }], tools).length, 0);
+  for (const [q, n] of [['oefen', 1], ['glas', 1], ['', 1], ['dna', 0]]) assert.strictEqual(searchSets([one], data.groups, q).length, n, q);
+});
+const code = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
+const link = (p, more = {}) => ({ v: 1, t: 'glass-fracture-practice', k: 'n', p, ...more });
+test('a results link is read, and anything odd in it is refused', () => {
+  const p = [['Volgorde van inslagen – één', 'Order', 3, 4]];
+  assert.deepStrictEqual(readCode(code(link(p))), { tool: 'glass-fracture-practice', kind: 'n', parts: p });
+  assert.deepStrictEqual(readCode(code({ v: 2 })), { newer: true });
+  for (const bad of ['', '%%%', 'e30', code('null'), code('[]'), 'A'.repeat(12001), code(link([])), code(link(p, { k: 'x' })), code(link([['a', 'b', 5, 4]])), code(link([['a', 'b', 0, 0]])),
+    code(link([['a', 'b', -1, 4]])), code(link([['a', 'b', 1.5, 4]])), code(link([['a', 'b', '1', 4]])), code(link([['', 'b', 1, 4]])), code(link([['a'.repeat(101), 'b', 1, 4]])), code(link(Array(61).fill(p[0])))]) assert.strictEqual(readCode(bad), null, bad.slice(0, 40));
+});
+test('sending again adds only what is new, and a cleared tool starts again', () => {
+  const s = (r, n, r2, n2) => ({ tool: 'x', kind: 'n', parts: [['a', 'a', r, n], ...(n2 ? [['b', 'b', r2, n2]] : [])] });
+  let e = receive(undefined, s(3, 4), '2026-01-01');
+  e = receive(e, s(3, 4), '2026-01-01'); assert.deepStrictEqual(e.days, [['2026-01-01', 3, 4]]);
+  e = receive(e, s(5, 8, 1, 2), '2026-01-01'); assert.deepStrictEqual(e.days, [['2026-01-01', 6, 10]]);
+  assert.deepStrictEqual(receive(e, s(5, 8, 1, 2), '2026-01-02').days, e.days); // nothing new: no empty day
+  e = receive(e, s(6, 10, 2, 3), '2026-01-02'); assert.deepStrictEqual(e.days[1], ['2026-01-02', 2, 3]);
+  e = receive(e, s(1, 2), '2026-01-03'); assert.deepStrictEqual(e.days[2], ['2026-01-03', 1, 2]); assert.deepStrictEqual(sum(e.parts), [1, 2]);
+  e = receive(e, s(1, 1, 20, 20), '2026-01-04'); assert.deepStrictEqual(e.days[3], ['2026-01-04', 21, 21]); // more in total, but part a went down
+});
+test('points are a score, so a day keeps the score itself', () => {
+  const s = (r, n) => ({ tool: 'x', kind: 'p', parts: [['Zaak', 'Case', r, n]] });
+  const e = receive(receive(receive(undefined, s(10, 20), '2026-01-01'), s(12, 20), '2026-01-01'), s(30, 40), '2026-01-02');
+  assert.deepStrictEqual(e.days, [['2026-01-01', 12, 20], ['2026-01-02', 30, 40]]);
+});
+test('the kept results survive a round trip, and damaged ones are left out', () => {
+  const good = receive(undefined, { kind: 'n', parts: [['a', 'a', 1, 2]] }, '2026-01-01');
+  assert.deepStrictEqual(cleanStore(JSON.parse(JSON.stringify({ good, bad: { kind: 'n', parts: 3 }, none: null }))), { good });
+  for (const x of [null, 3, 'x', []]) assert.deepStrictEqual(cleanStore(x), {});
+});
+test('the weakest parts need at least 5 answers and under 80% right, and leave points out', () => {
+  const store = { a: { kind: 'n', parts: [['few', 'few', 0, 4], ['half', 'half', 5, 10], ['good', 'good', 8, 10]] }, b: { kind: 'n', parts: [['bad', 'bad', 1, 5]] }, c: { kind: 'p', parts: [['p', 'p', 1, 50]] } };
+  assert.deepStrictEqual(weakest(store).map((w) => [w.tool, w.part[1]]), [['b', 'bad'], ['a', 'half']]);
 });
