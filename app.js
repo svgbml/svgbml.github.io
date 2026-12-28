@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.1.0'; // same as version.json
+const VERSION = '1.2.0'; // same as version.json
 const FILES = ['./', 'app.js', 'portal.js', 'text.js', 'style.css']; // what an update fetches again
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -12,6 +12,9 @@ let data = null, live = null, tools = [], group = '', newer = '', silent = false
 let news; // undefined: still loading, null: not available
 let seen = recall('seen'), marked = seen; // date of the newest release seen; marked keeps the marks while you look
 const inNews = () => location.hash === '#nieuw';
+let sets = null; // from collections.json
+const SET = '#verzameling-';
+const inSets = () => location.hash === '#verzamelingen' || location.hash.startsWith(SET);
 const t = (key, vars = {}) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const nameOf = (x) => inLang(x.name, lang);
 
@@ -24,7 +27,7 @@ const howText = (x) => {
 };
 const linkText = (l) => (l.kind === 'download' ? l.system && l.system !== 'html' ? l.system : t('download') : t(l.kind));
 
-function row(x) {
+function row(x, why) {
   const name = nameOf(x), on = pins.has(x.repo);
   const star = el('button', { type: 'button', className: 'star', textContent: on ? '★' : '☆' });
   star.setAttribute('aria-pressed', on);
@@ -34,12 +37,12 @@ function row(x) {
   main.setAttribute('aria-label', `${main.textContent}: ${name}`);
   const more = x.more.map((l) => { const a = el('a', { href: l.url, textContent: linkText(l) }); a.setAttribute('aria-label', `${a.textContent}: ${name}`); return a; });
   const li = el('li', { className: 'tool' }, star,
-    el('div', {}, el('h3', { textContent: name }), el('p', { textContent: x[lang] || t('noText') }), el('p', { className: 'how', textContent: howText(x) })),
+    el('div', {}, el('h3', { textContent: name }), ...(why ? [el('p', { className: 'why', textContent: why })] : []), el('p', { textContent: x[lang] || t('noText') }), el('p', { className: 'how', textContent: howText(x) })),
     el('div', { className: 'go' }, main, ...(more.length ? [el('div', { className: 'more' }, ...more)] : [])));
   li.dataset.repo = x.repo;
   return li;
 }
-const block = (title, list, make = row) => el('section', { className: 'group' }, el('h2', { textContent: title }), el('ul', {}, ...list.map(make)));
+const block = (title, list, make = row) => el('section', { className: 'group' }, el('h2', { textContent: title }), el('ul', {}, ...list.map((x) => make(x))));
 
 function newsRow(n) {
   const name = nameOf(n.tool), m = n.tool.main;
@@ -66,15 +69,52 @@ function newsBlocks(items) {
   return [...days].map(([d, l]) => block(d, l, newsRow));
 }
 
+// The bands of a name, used in the big gel and in the small one of a collection.
+const bands = (x, top, thick) => bandsOf(inLang(x.name, 'en')).map((b) => {
+  const i = el('i'); i.style.top = `calc(${top}px + (100% - ${2 * top}px) * ${b.at.toFixed(3)})`; i.style.height = `${(2 + b.n * 2) * thick}px`; i.style.opacity = Math.min(1, 0.45 + b.n * 0.2); return i;
+});
+function setRow(s) {
+  const open = el('a', { href: SET + s.id, className: 'main', textContent: t('view') });
+  open.setAttribute('aria-label', `${t('view')}: ${s[lang]}`);
+  const strip = el('div', { className: 'strip' }, ...s.list.map((x) => el('div', { className: 'lane' }, ...bands(x.tool, 9, 0.6))));
+  strip.setAttribute('aria-hidden', true);
+  return el('li', { className: 'tool set' }, strip,
+    el('div', {}, el('h2', {}, el('a', { href: SET + s.id, textContent: s[lang] })), el('p', { textContent: lang === 'nl' ? s.textNl : s.textEn }),
+      el('p', { className: 'how', textContent: s.list.map((x) => nameOf(x.tool)).join(', ') })),
+    el('div', { className: 'go' }, open));
+}
+function drawSets(q) {
+  const all = setsOf(sets || [], tools), one = location.hash.startsWith(SET) ? all.find((s) => s.id === location.hash.slice(SET.length)) : null;
+  $('groups').hidden = true;
+  first = null;
+  const nothing = (key) => { drawGel(tools); $('status').textContent = t(key); $('list').replaceChildren(); };
+  const none = () => { drawGel([]); $('status').replaceChildren(t('none', { q }), ' ', el('button', { type: 'button', id: 'clear', textContent: t('clear') })); $('list').replaceChildren(); };
+  if (!sets) return nothing(sets === null ? 'loading' : 'noSets');
+  $('status').textContent = '';
+  if (!one && location.hash.startsWith(SET)) { $('setHead').hidden = false; $('setTitle').textContent = $('setText').textContent = ''; return nothing('noSet'); }
+  if (one) {
+    $('setHead').hidden = false; $('setTitle').textContent = one[lang]; $('setText').textContent = lang === 'nl' ? one.textNl : one.textEn;
+    document.title = `${one[lang]} – ${t('title')}`;
+    const found = search(one.list.map((x) => x.tool), data.groups, q), list = one.list.filter((x) => found.includes(x.tool)); // keeps the order of the job
+    if (!list.length) return none();
+    if (q) first = list[0].tool.main.url;
+    drawGel(list.map((x) => x.tool));
+    return $('list').replaceChildren(el('ul', { className: 'plainList' }, ...list.map((x) => row(x.tool, x[lang]))));
+  }
+  const found = searchSets(all, data.groups, q);
+  if (!found.length) return none();
+  if (q) first = SET + found[0].id;
+  drawGel(tools.filter((x) => found.some((s) => s.list.some((y) => y.tool === x))));
+  $('list').replaceChildren(el('ul', { className: 'plainList' }, ...found.map(setRow)));
+}
+
 function drawGel(shown) {
   const on = new Set(shown.map((x) => x.repo));
   const ordered = data.groups.flatMap((g) => tools.filter((x) => x.group === g.id));
   // Lanes are kept between draws, so that they fade instead of jump.
   const have = new Map([...$('gel').children].map((e) => [e.dataset.repo, e]));
   const lanes = ordered.map((x) => {
-    const e = have.get(x.repo) || el('div', { className: 'lane' }, ...bandsOf(inLang(x.name, 'en')).map((b) => {
-      const i = el('i'); i.style.top = `calc(16px + (100% - 32px) * ${b.at.toFixed(3)})`; i.style.height = `${2 + b.n * 2}px`; i.style.opacity = Math.min(1, 0.45 + b.n * 0.2); return i;
-    }));
+    const e = have.get(x.repo) || el('div', { className: 'lane' }, ...bands(x, 16, 1));
     e.dataset.repo = x.repo; e.title = nameOf(x);
     e.classList.toggle('off', !on.has(x.repo));
     return e;
@@ -93,6 +133,7 @@ function draw() {
   $('update').hidden = !newer; $('update').textContent = t('update', { v: newer });
   $('aboutList').replaceChildren(...TEXT[lang].aboutList.map((s) => el('li', { textContent: s })));
   $('own').textContent = t('own', { v: VERSION });
+  $('setHead').hidden = true;
   $('note').hidden = !silent; $('note').textContent = t('offline');
   if (problem) { $('status').textContent = t(problem); $('search').hidden = $('groups').hidden = true; return; }
   if (!data) return;
@@ -101,7 +142,8 @@ function draw() {
   const unseen = items && seen ? items.filter((n) => n.date > seen).length : 0;
   $('unseen').hidden = !unseen; $('unseen').textContent = unseen; $('unseen').title = TEXT[lang].unseen(unseen); $('unseen').setAttribute('aria-label', TEXT[lang].unseen(unseen));
   $('views').setAttribute('aria-label', t('views'));
-  for (const [id, on] of [['toTools', !view], ['toNews', view]]) on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
+  for (const [id, on] of [['toTools', !view && !inSets()], ['toSets', inSets()], ['toNews', view]]) on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
+  if (inSets()) return drawSets(q);
   const pool = view ? (items || []).map((n) => n.tool) : tools;
   const found = search(pool, data.groups, q);
   const groups = data.groups.filter((g) => tools.some((x) => x.group === g.id));
@@ -151,6 +193,7 @@ async function start() {
   tools = catalog(data, live);
   draw();
   loadNews();
+  own('collections.json').then((d) => { sets = d.collections; }, () => { sets = undefined; }).then(draw);
   try { live = await refresh(data, live, github); remember('live', live); } catch { silent = true; }
   tools = catalog(data, live);
   draw();
@@ -172,7 +215,7 @@ async function checkVersion() {
 
 /* ---- controls ---- */
 $('q').addEventListener('input', draw);
-$('search').addEventListener('submit', (e) => { e.preventDefault(); if (first) location.assign(first); });
+$('search').addEventListener('submit', (e) => { e.preventDefault(); if (first) { if (first[0] === '#') { $('q').value = ''; $('q').blur(); } location.assign(first); } });
 addEventListener('hashchange', () => { if (!inNews()) marked = seen; look(); scrollTo(0, 0); });
 $('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { group = b.dataset.group; draw(); } });
 $('status').addEventListener('click', (e) => { if (e.target.id === 'clear') { $('q').value = ''; group = ''; draw(); $('q').focus(); } });
@@ -186,7 +229,7 @@ $('list').addEventListener('click', (e) => {
 $('gel').addEventListener('click', (e) => {
   const lane = e.target.closest('.lane'); if (!lane) return;
   let li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`);
-  if (!li) { if (inNews()) history.replaceState(null, '', location.pathname); $('q').value = ''; group = ''; draw(); li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`); }
+  if (!li) { if (location.hash) history.replaceState(null, '', location.pathname); $('q').value = ''; group = ''; draw(); li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`); }
   li.scrollIntoView({ block: 'center' }); li.querySelector('.main').focus({ preventScroll: true });
 });
 // Pointing at a lane marks its tool, and the other way round.

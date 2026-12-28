@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { summary, collect } = require('./news.js');
-const { newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, HOUR } = require('./portal.js');
+const { setsOf, searchSets, newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, HOUR } = require('./portal.js');
 const { TEXT } = require('./text.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const data = JSON.parse(read('tools.json'));
@@ -123,4 +123,24 @@ test('the page shows only releases of its own tools, newest first, and refuses o
   const items = [item('rain-window', '2026-01-01T00:00:00Z'), item('ov-tool', '2026-02-01T00:00:00Z'), item('unknown', '2026-02-01T00:00:00Z'), item('MinePather', '2026-02-01T00:00:00Z', 'javascript:alert(1)')];
   assert.deepStrictEqual(newsOf({ at: '2026-02-02T00:00:00Z', items }, catalog(data, null)).map((n) => n.repo), ['ov-tool', 'rain-window']);
   assert.strictEqual(newsOf(null, []), null); assert.strictEqual(newsOf({ items: 3 }, []), null);
+});
+test('collections.json is complete and uses only tools that are listed', () => {
+  const { collections } = JSON.parse(read('collections.json')), repos = data.tools.map((t) => t.repo);
+  assert.strictEqual(new Set(collections.map((c) => c.id)).size, collections.length);
+  for (const c of collections) {
+    assert.match(c.id, /^[a-z-]+$/);
+    for (const k of ['nl', 'en', 'textNl', 'textEn']) assert.ok(c[k], `${c.id}: no ${k}`);
+    for (const x of c.tools) { assert.ok(repos.includes(x.repo), `${c.id}: ${x.repo} is not in tools.json`); assert.strictEqual(!x.nl, !x.en, `${c.id}: ${x.repo} has a note in one language`); }
+    assert.strictEqual(new Set(c.tools.map((x) => x.repo)).size, c.tools.length, `${c.id}: a tool is listed twice`);
+    if (c.match) assert.ok(data.groups.some((g) => g.id === c.match.group));
+  }
+});
+test('a collection keeps its order, and new tools that fit join by themselves', () => {
+  const tool = (repo, group, words) => ({ repo, name: repo, nl: '', en: '', group, words });
+  const tools = [tool('b', 'study', 'forensisch'), tool('a', 'study', 'forensisch glas'), tool('c', 'lab', 'forensisch'), tool('d', 'study', 'dna')];
+  const set = { id: 'x', nl: 'Oefenen', en: 'Practice', textNl: '', textEn: '', match: { group: 'study', word: 'forensisch' }, tools: [{ repo: 'gone' }, { repo: 'a', nl: 'eerst', en: 'first' }] };
+  const [one] = setsOf([set, { ...set, match: undefined, tools: [{ repo: 'gone' }] }], tools);
+  assert.deepStrictEqual(one.list.map((x) => [x.tool.repo, x.nl]), [['a', 'eerst'], ['b', undefined]]);
+  assert.strictEqual(setsOf([{ ...set, match: undefined, tools: [] }], tools).length, 0);
+  for (const [q, n] of [['oefen', 1], ['glas', 1], ['', 1], ['dna', 0]]) assert.strictEqual(searchSets([one], data.groups, q).length, n, q);
 });

@@ -8,7 +8,8 @@ const shots = process.argv[2], REAL = process.argv[3] ? JSON.parse(fs.readFileSy
 const SITE = 'https://svgbml.github.io/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const RELEASES = { 'sanger-rebasecaller': 'Sanger-Rebasecaller.html', 'trace-anonymiser': 'Trace-Anonymiser.html', labkit_public: 'Labkit-setup.exe', 'NewsFeeder-releases': 'NewsFeeder.apk', 'pocket-puzzles-releases': 'PocketPuzzles.apk', MinePather: 'a.jar', 'ov-tool': 'OV-tool.apk' };
-const listed = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'))).tools.map((t) => t.repo);
+const TOOLS = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'))).tools, listed = TOOLS.map((t) => t.repo);
+const SETS = JSON.parse(fs.readFileSync(path.join(__dirname, 'collections.json'))).collections;
 const repo = (name, more = {}) => ({ name, description: 'Zoekt het droogste moment om te vertrekken.', homepage: '', has_pages: false, topics: [], fork: false, archived: false, pushed_at: 'a', ...more });
 
 const release = (name, date, more = {}) => ({ repo: name, version: '1.2.0', date, url: `https://github.com/svgbml/${name}/releases/tag/v1.2.0`, first: false, more: false, lines: [], ...more });
@@ -66,7 +67,7 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
   await shot(p, 'search');
   await p.fill('#q', '<img src=x>zzz'); assert.match(await p.textContent('#status'), /Geen tool gevonden/);
   await p.click('#clear'); assert.strictEqual(await p.inputValue('#q'), '');
-  await p.click('#groups button[data-group=games]'); assert.deepStrictEqual(await names(p), ['MinePather', 'Pocket Puzzles']);
+  await p.click('#groups button[data-group=games]'); assert.strictEqual(await p.locator('.tool').count(), TOOLS.filter((t) => t.group === 'games').length);
   await p.click('#groups button[data-group=""]');
 
   // pins and language are remembered, and GitHub is not asked again
@@ -109,12 +110,24 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
   const gone = await open(browser, { news: null, start: '#nieuw' });
   await gone.waitForFunction(() => /niet worden geladen/.test(document.querySelector('#status').textContent)); await gone.click('#toTools'); await gone.waitForSelector('.tool'); assert.deepStrictEqual(gone.errors, []);
 
+  // collections: an overview, one collection in its own order, and an address that can be shared
+  const c = await open(browser);
+  await c.click('#toSets'); await c.waitForSelector('.set'); assert.strictEqual(await c.locator('.set').count(), SETS.length);
+  await c.fill('#q', 'colony'); assert.deepStrictEqual(await c.locator('.set h2').allTextContents(), ['Microbiologie en celkweek']);
+  await c.press('#q', 'Enter'); await c.waitForSelector('.why'); assert.match(c.url(), /#verzameling-microbiology$/); assert.strictEqual(await c.inputValue('#q'), '');
+  assert.strictEqual((await names(c))[0], 'Labkit BML'); assert.strictEqual(await c.locator('#gel .lane:not(.off)').count(), await c.locator('.tool').count());
+  await c.click('[data-pin="colony-counter"]'); assert.strictEqual((await names(c))[0], 'Labkit BML'); // a pin does not change the order here
+  await c.click('#lang'); assert.strictEqual(await c.textContent('#setTitle'), 'Microbiology and cell culture');
+  await c.fill('#q', 'zzz'); await c.click('#clear'); await c.click('#setHead a'); await c.waitForSelector('.set');
+  await c.click('#toTools'); await c.waitForSelector('.group'); assert.ok(await c.isVisible('#groups')); assert.ok(!await c.isVisible('#setHead')); assert.deepStrictEqual(c.errors, []);
+  await c.goto(`${SITE}#verzameling-bestaat-niet`); await c.waitForFunction(() => /does not exist/.test(document.querySelector('#status').textContent));
+
   // GitHub refuses: the list still works and says what may be missing
   const no = await open(browser, { github: 'refuse' });
   await no.waitForSelector('#note:visible'); assert.ok((await names(no)).length >= 18); assert.deepStrictEqual(no.errors, []);
 
-  for (const [name, o] of [['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['news-phone', { start: '#nieuw', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['news', { start: '#nieuw', deviceScaleFactor: 2, news: REAL }], ['news-dark', { start: '#nieuw', colorScheme: 'dark', news: REAL }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
-    const q = await open(browser, o); await q.waitForSelector(o.start ? '.release' : '[data-repo="new-thing"].tool');
+  for (const [name, o] of [['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['news-phone', { start: '#nieuw', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['news', { start: '#nieuw', deviceScaleFactor: 2, news: REAL }], ['news-dark', { start: '#nieuw', colorScheme: 'dark', news: REAL }], ['sets', { start: '#verzamelingen', deviceScaleFactor: 2 }], ['set', { start: '#verzameling-dna' }], ['sets-phone', { start: '#verzamelingen', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
+    const q = await open(browser, o); await q.waitForSelector(o.start ? '.tool' : '[data-repo="new-thing"].tool');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: scrolls sideways`);
     await shot(q, name);
   }

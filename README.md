@@ -14,6 +14,7 @@ Zoek op naam, onderwerp of bestandstype. Typ bijvoorbeeld `.ab1` en je ziet welk
 - Web-apps openen, en van de andere tools de nieuwste versie downloaden
 - Tools vastzetten, zodat ze bovenaan staan
 - Nieuwe openbare repositories vanzelf laten zien
+- *Verzamelingen*: tools die bij elkaar horen, zoals alles voor een DNA-practicum in de volgorde van het lab. Elke verzameling heeft een eigen adres, bijvoorbeeld [svgbml.github.io/#verzameling-dna](https://svgbml.github.io/#verzameling-dna)
 - *Wat is nieuw*: van elke tool de laatste versie met datum en toelichting, de nieuwste bovenaan. Een getal in het menu telt wat er sinds je vorige bezoek bij is gekomen
 - Zichzelf bijwerken: is er een nieuwe versie van de pagina, dan verschijnt er een knop
 
@@ -44,6 +45,20 @@ Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`]
 
 In `hide` staan repositories die niet in de lijst horen.
 
+## Een verzameling maken
+
+De verzamelingen staan in [`collections.json`](collections.json):
+
+```json
+{ "id": "dna", "nl": "DNA-practicum", "en": "DNA practical",
+  "textNl": "Van PCR-mix tot sequentie, in de volgorde van het lab.", "textEn": "From PCR mix to sequence, in the order of the lab.",
+  "tools": [ { "repo": "labkit_public", "nl": "PCR-mix, primers en agarosegel berekenen", "en": "Calculate PCR mix, primers and agarose gel" } ] }
+```
+
+`tools` bepaalt de volgorde. De tekst per tool is waar je hem in deze verzameling voor gebruikt, en mag weg. Een tool mag in meer verzamelingen staan, maar moet wel in `tools.json` staan.
+
+Met `"match": { "group": "study", "word": "forensisch" }` komen tools uit die groep met dat woord in `words` er vanzelf achteraan. Verander een `id` liever niet, want hij staat in het adres.
+
 ## Wat is nieuw
 
 De workflow [`news.yml`](.github/workflows/news.yml) haalt elke drie uur de laatste release van elke openbare repository op en zet die op de branch `news`. Direct verversen kan bij *Actions → What is new → Run workflow*.
@@ -59,12 +74,12 @@ De pagina vraagt aan `api.github.com` welke openbare repositories er zijn, hoogs
 Gewone HTML, CSS en JavaScript, zonder build: het is een webpagina die GitHub Pages rechtstreeks kan tonen. `portal.js` maakt de lijst en zoekt, `app.js` is de interface, `text.js` bevat de teksten en `news.js` verzamelt de releases.
 
 ```
-node --test             # tests, ook of tools.json klopt
+node --test             # tests, ook of tools.json en collections.json kloppen
 node check-browser.js   # de pagina in een echte browser (vraagt Playwright)
 ```
 
 Getest in Chromium, ook op telefoonformaat. Niet getest in Firefox of Safari.
 
-Nieuwe versie van de pagina: verhoog `VERSION` in `app.js` en het nummer in `version.json`. Voor een wijziging in `tools.json` is dat niet nodig.
+Nieuwe versie van de pagina: verhoog `VERSION` in `app.js` en het nummer in `version.json`. Voor een wijziging in `tools.json` of `collections.json` is dat niet nodig.
 
 Het lettertype is [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), onder de [SIL Open Font License](bricolage-LICENSE.txt).
