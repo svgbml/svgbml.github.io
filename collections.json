@@ -4,6 +4,7 @@
       "textNl": "Van PCR-mix tot sequentie, in de volgorde van het lab.", "textEn": "From PCR mix to sequence, in the order of the lab.",
       "tools": [
         { "repo": "labkit_public", "nl": "PCR-mix, primers en agarosegel berekenen", "en": "Calculate the PCR mix, primers and agarose gel" },
+        { "repo": "thermal-cycler-log-reader", "nl": "Nakijken of de PCR-run het programma volgde", "en": "Check whether the PCR run followed its programme" },
         { "repo": "gel-photo-editor", "nl": "Van de gelfoto een figuur maken", "en": "Turn the gel photo into a figure" },
         { "repo": "gel-blot-figure-checker", "nl": "De gelfoto nakijken voor je verslag", "en": "Check the gel figure for your report" },
         { "repo": "raw-qpcr-viewer", "nl": "Een qPCR-run bekijken", "en": "Look at a qPCR run" },
