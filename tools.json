@@ -133,7 +133,7 @@
       "nl": "Oefen met verzonnen schotresten: deeltjes indelen, bemonsteringen beoordelen en besmetting herkennen.",
       "en": "Practise on invented gunshot residue: classify particles, judge samples and recognise contamination.",
       "words": "forensisch forensic gsr sem-edx sem eds spectrum lood lead barium antimoon antimony stub schiethanden munitie ammunition overdracht transfer" },
-    { "repo": "fire-debris-practice", "name": { "nl": "Brandsporen Oefenen", "en": "Fire Debris Practice" }, "group": "study", "release": "html", "file": "Fire-Debris-Practice.html",
+    { "repo": "fire-debris-practice", "name": { "nl": "Brandsporen Oefenen", "en": "Fire Debris Practice" }, "group": "study", "release": "html", "progress": true, "file": "Fire-Debris-Practice.html",
       "nl": "Oefen met verzonnen branden: brandpatronen lezen en ontbrandbare vloeistoffen in chromatogrammen herkennen.",
       "en": "Practise on invented fires: read burn patterns and recognise ignitable liquids in chromatograms.",
       "words": "forensisch forensic brand fire arson brandstichting brandonderzoek gc-ms chromatogram benzine gasoline petrol versneller accelerant flashover v-patroon ventilatie astm e1618" },
