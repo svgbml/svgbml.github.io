@@ -4,6 +4,7 @@
       "textNl": "Van PCR-mix tot sequentie, in de volgorde van het lab.", "textEn": "From PCR mix to sequence, in the order of the lab.",
       "tools": [
         { "repo": "labkit_public", "nl": "PCR-mix, primers en agarosegel berekenen", "en": "Calculate the PCR mix, primers and agarose gel" },
+        { "repo": "gel-photo-editor", "nl": "Van de gelfoto een figuur maken", "en": "Turn the gel photo into a figure" },
         { "repo": "gel-blot-figure-checker", "nl": "De gelfoto nakijken voor je verslag", "en": "Check the gel figure for your report" },
         { "repo": "raw-qpcr-viewer", "nl": "Een qPCR-run bekijken", "en": "Look at a qPCR run" },
         { "repo": "sanger-rebasecaller", "nl": "Een onleesbare Sanger-read opnieuw uitlezen", "en": "Read an unreadable Sanger trace again" },
@@ -35,6 +36,7 @@
       "tools": [
         { "repo": "plate-reader-converter", "nl": "Metingen uit de plate reader ordenen", "en": "Tidy the plate reader’s measurements" },
         { "repo": "labkit_public", "nl": "Standaardcurve en laadschema voor SDS-PAGE berekenen", "en": "Calculate the standard curve and the SDS-PAGE loading scheme" },
+        { "repo": "gel-photo-editor", "nl": "Van de SDS-PAGE-foto een figuur maken", "en": "Turn the SDS-PAGE photo into a figure" },
         { "repo": "western-blot-measurer", "nl": "De banden op de blot meten", "en": "Measure the bands on the blot" },
         { "repo": "gel-blot-figure-checker", "nl": "De blotfiguur nakijken voor je verslag", "en": "Check the blot figure for your report" }
       ] },
