@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.3.0'; // same as version.json
+const VERSION = '1.4.0'; // same as version.json
 const FILES = ['./', 'app.js', 'portal.js', 'progress.js', 'text.js', 'style.css']; // what an update fetches again
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -192,6 +192,7 @@ function draw() {
   $('update').hidden = !newer; $('update').textContent = t('update', { v: newer });
   $('aboutList').replaceChildren(...TEXT[lang].aboutList.map((s) => el('li', { textContent: s })));
   $('own').textContent = t('own', { v: VERSION });
+  feedback($('feedback'), { id: 'svgbml.github.io', version: VERSION, lang });
   $('setHead').hidden = $('received').hidden = true;
   $('search').hidden = false;
   $('note').hidden = !silent; $('note').textContent = t('offline');
