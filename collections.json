@@ -28,6 +28,7 @@
         { "repo": "colony-counter", "nl": "Kolonies op een plaat tellen", "en": "Count colonies on a plate" },
         { "repo": "cell-counter", "nl": "Cellen op een microscoopfoto tellen", "en": "Count cells in a microscope photo" },
         { "repo": "plate-reader-converter", "nl": "Metingen uit de plate reader ordenen", "en": "Tidy the plate reader’s measurements" },
+        { "repo": "growth-curve-viewer", "nl": "Groeicurves van een plaat vergelijken", "en": "Compare the growth curves of a plate" },
         { "repo": "microscope-figure-maker", "nl": "Een figuur met schaalbalk maken", "en": "Make a figure with a scale bar" }
       ] },
     { "id": "protein", "nl": "Eiwitpracticum", "en": "Protein practical",
