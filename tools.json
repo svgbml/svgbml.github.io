@@ -201,6 +201,8 @@
       "nl": "GitHub Action die na elke wijziging nieuwe screenshots van een webapp maakt.",
       "en": "GitHub Action that takes new screenshots of a web app after every change.",
       "words": "github afbeelding image playwright" },
+    { "repo": "tool-updater", "name": { "nl": "Tool-updater", "en": "Tool Updater" }, "group": "build", "release": "Windows", "file": "Tool-Updater.zip",
+      "nl": "Werkt met één klik alle git-mappen op je computer bij, zonder eigen wijzigingen aan te raken.", "en": "Updates every git folder on your computer in one click and leaves your own changes alone.", "words": "git pull update bijwerken mappen folders powershell" },
     { "repo": "release-notes-writer", "name": { "nl": "Versienotities", "en": "Release Notes Writer" }, "group": "build", "release": "html", "file": "Release-Notes-Writer.html",
       "nl": "Maakt uit de commits een kort bericht bij een nieuwe versie. Ook als GitHub Action.",
       "en": "Turns commits into short release notes for a new version. Also a GitHub Action.",
