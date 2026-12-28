@@ -79,7 +79,8 @@
         { "repo": "pre-publish-checker", "nl": "Persoonsgegevens en sleutels vinden", "en": "Find personal data and keys" },
         { "repo": "readme-screenshots", "nl": "Afbeeldingen in de README actueel houden", "en": "Keep the pictures in the README current" },
         { "repo": "release-notes-writer", "nl": "Bericht bij de nieuwe versie schrijven", "en": "Write the notes for the new version" },
-        { "repo": "dead-link-checker", "nl": "Kapotte links opsporen", "en": "Find broken links" }
+        { "repo": "dead-link-checker", "nl": "Kapotte links opsporen", "en": "Find broken links" },
+        { "repo": "dependency-overview", "nl": "Nalopen of licentieteksten meegaan", "en": "Check that licence texts travel along" }
       ] }
   ]
 }
