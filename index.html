@@ -19,6 +19,7 @@
     <a href="#" id="toTools" data-t="allTools"></a>
     <a href="#verzamelingen" id="toSets" data-t="sets"></a>
     <a href="#nieuw" id="toNews"><span data-t="news"></span><b id="unseen" hidden></b></a>
+    <a href="#voortgang" id="toProgress" data-t="progress" hidden></a>
   </nav>
   <div class="bar">
     <button type="button" id="update" class="solid" hidden></button>
@@ -39,6 +40,7 @@
     <p id="setText"></p>
   </div>
   <p id="status" role="status"></p>
+  <div id="received" hidden><p id="receivedText" role="status"></p><button type="button" id="undo" data-t="undo"></button></div>
   <div id="list"></div>
   <p id="note" hidden></p>
 </main>
@@ -49,6 +51,7 @@
   <form method="dialog"><button class="solid" data-t="close"></button></form>
 </dialog>
 <script src="portal.js"></script>
+<script src="progress.js"></script>
 <script src="text.js"></script>
 <script src="app.js"></script>
 </body>

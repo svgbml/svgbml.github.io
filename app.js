@@ -1,6 +1,6 @@
 'use strict';
-const VERSION = '1.2.0'; // same as version.json
-const FILES = ['./', 'app.js', 'portal.js', 'text.js', 'style.css']; // what an update fetches again
+const VERSION = '1.3.0'; // same as version.json
+const FILES = ['./', 'app.js', 'portal.js', 'progress.js', 'text.js', 'style.css']; // what an update fetches again
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const recall = (k) => { try { return JSON.parse(localStorage.getItem(`tool-portal:${k}`)); } catch { return null; } };
@@ -27,14 +27,15 @@ const howText = (x) => {
 };
 const linkText = (l) => (l.kind === 'download' ? l.system && l.system !== 'html' ? l.system : t('download') : t(l.kind));
 
+const mainLink = (x) => { const a = el('a', { href: x.main.url, className: x.main.kind === 'code' ? 'main plain' : 'main', textContent: x.main.kind === 'code' ? t('codeMain') : t(x.main.kind) }); a.setAttribute('aria-label', `${a.textContent}: ${nameOf(x)}`); return a; };
+
 function row(x, why) {
   const name = nameOf(x), on = pins.has(x.repo);
   const star = el('button', { type: 'button', className: 'star', textContent: on ? '★' : '☆' });
   star.setAttribute('aria-pressed', on);
   star.setAttribute('aria-label', t(on ? 'unpin' : 'pin', { n: name }));
   star.dataset.pin = x.repo;
-  const main = el('a', { href: x.main.url, className: x.main.kind === 'code' ? 'main plain' : 'main', textContent: x.main.kind === 'code' ? t('codeMain') : t(x.main.kind) });
-  main.setAttribute('aria-label', `${main.textContent}: ${name}`);
+  const main = mainLink(x);
   const more = x.more.map((l) => { const a = el('a', { href: l.url, textContent: linkText(l) }); a.setAttribute('aria-label', `${a.textContent}: ${name}`); return a; });
   const li = el('li', { className: 'tool' }, star,
     el('div', {}, el('h3', { textContent: name }), ...(why ? [el('p', { className: 'why', textContent: why })] : []), el('p', { textContent: x[lang] || t('noText') }), el('p', { className: 'how', textContent: howText(x) })),
@@ -45,11 +46,10 @@ function row(x, why) {
 const block = (title, list, make = row) => el('section', { className: 'group' }, el('h2', { textContent: title }), el('ul', {}, ...list.map((x) => make(x))));
 
 function newsRow(n) {
-  const name = nameOf(n.tool), m = n.tool.main;
+  const name = nameOf(n.tool);
   const lines = n.lines.length ? n.lines : [n.first ? `${t('first')} ${n.tool[lang] || ''}`.trim() : t('plain')];
-  const main = el('a', { href: m.url, className: m.kind === 'code' ? 'main plain' : 'main', textContent: m.kind === 'code' ? t('codeMain') : t(m.kind) });
-  const read = el('a', { href: n.url, textContent: t(n.more ? 'read' : 'release') });
-  for (const a of [main, read]) a.setAttribute('aria-label', `${a.textContent}: ${name}`);
+  const main = mainLink(n.tool), read = el('a', { href: n.url, textContent: t(n.more ? 'read' : 'release') });
+  read.setAttribute('aria-label', `${read.textContent}: ${name}`);
   const li = el('li', { className: 'tool release' },
     el('div', {}, el('h3', {}, name, ' ', el('span', { className: 'version', textContent: n.version }), ...(marked && n.date > marked ? [' ', el('span', { className: 'badge', textContent: t('badge') })] : [])),
       lines.length > 1 ? el('ul', { className: 'notes' }, ...lines.map((s) => el('li', { textContent: s }))) : el('p', { textContent: lines[0] })),
@@ -108,6 +108,65 @@ function drawSets(q) {
   $('list').replaceChildren(el('ul', { className: 'plainList' }, ...found.map(setRow)));
 }
 
+/* ---- progress of the practice tools ---- */
+const inProgress = () => location.hash === '#voortgang' || location.hash.startsWith(RECEIVE);
+const results = () => cleanStore(recall('progress')); // read again each time: another tab may have received something
+let received = null; // { key, vars, back }: the message after a link or a deletion; back is the store before it
+const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function takeLink() {
+  if (!location.hash.startsWith(RECEIVE)) return;
+  const sent = readCode(location.hash.slice(RECEIVE.length)), tool = sent && data.tools.find((x) => x.repo === sent.tool);
+  history.replaceState(null, '', '#voortgang'); // so that a reload or a bookmark does not send it again
+  if (!tool) { received = { key: sent?.newer ? 'sentNewer' : 'sentBad' }; return; }
+  const before = results(), after = { ...before, [sent.tool]: receive(before[sent.tool], sent, dayOf(new Date())) };
+  remember('progress', after);
+  if (JSON.stringify(recall('progress')) !== JSON.stringify(after)) { received = { key: 'sentNotKept' }; return; }
+  const same = before[sent.tool] && JSON.stringify(before[sent.tool].parts) === JSON.stringify(sent.parts);
+  received = { key: same ? 'sentSame' : 'sent', tool, back: same ? null : before };
+}
+const share = (r, n) => `${Math.round((100 * r) / n)}%`;
+const scoreText = (kind, r, n) => t(kind === 'p' ? 'points' : 'right', { r: r.toLocaleString(locale()), n: n.toLocaleString(locale()), p: share(r, n) });
+const bar = (r, n) => { const i = el('i'), b = el('div', { className: 'share' }, i); i.style.width = share(r, n); b.setAttribute('aria-hidden', true); return b; };
+const dateText = (day) => { const [y, m, d] = day.split('-').map(Number); return dayName(new Date(y, m - 1, d)); };
+const scores = (rows) => el('table', {}, ...rows.map(([name, kind, r, n]) => el('tr', {}, el('th', { scope: 'row', textContent: name }), el('td', {}, bar(r, n)), el('td', { textContent: scoreText(kind, r, n) }))));
+function resultRow([repo, e]) {
+  const x = tools.find((y) => y.repo === repo), name = x ? nameOf(x) : titleOf(repo), [r, n] = sum(e.parts);
+  const more = el('details', {}, el('summary', { textContent: t('perPart') }), scores(e.parts.map((p) => [p[lang === 'nl' ? 0 : 1], e.kind, p[2], p[3]])),
+    ...(e.days.length ? [el('h4', { textContent: t(e.kind === 'p' ? 'perDayPoints' : 'perDay') }), scores([...e.days].reverse().filter((d) => d[2]).map((d) => [dateText(d[0]), e.kind, d[1], d[2]]))] : []));
+  more.open = opened.has(repo);
+  more.addEventListener('toggle', () => { if (more.open) opened.add(repo); else opened.delete(repo); });
+  const drop = el('button', { type: 'button', textContent: t('drop') });
+  drop.dataset.drop = repo; drop.setAttribute('aria-label', `${t('drop')}: ${name}`);
+  const li = el('li', { className: 'tool result' }, el('div', {}, el('h3', { textContent: name }), el('p', { textContent: `${scoreText(e.kind, r, n)}. ${t('lastSent', { d: dateText(e.last) })}` }), bar(r, n), more), el('div', { className: 'go' }, ...(x ? [Object.assign(mainLink(x), { className: 'main plain' })] : []), drop));
+  li.dataset.repo = repo;
+  return li;
+}
+const opened = new Set();
+function waitingRow(x) {
+  const li = el('li', { className: 'tool result' }, el('div', {}, el('h3', { textContent: nameOf(x) }), el('p', { textContent: x[lang] })), el('div', { className: 'go' }, mainLink(x)));
+  li.dataset.repo = x.repo;
+  return li;
+}
+function weakRow({ tool, part }) {
+  const x = tools.find((y) => y.repo === tool);
+  const li = el('li', { className: 'tool result' }, el('div', {}, el('h3', { textContent: part[lang === 'nl' ? 0 : 1] }), el('p', { textContent: `${x ? nameOf(x) : titleOf(tool)}: ${scoreText('n', part[2], part[3])}` }), bar(part[2], part[3])));
+  li.dataset.repo = tool;
+  return li;
+}
+function drawProgress() {
+  const store = results(), list = Object.entries(store).sort((a, b) => (a[1].last < b[1].last ? 1 : a[1].last > b[1].last ? -1 : 0));
+  const weak = weakest(store), waiting = tools.filter((x) => x.progress && !store[x.repo]);
+  document.title = `${t('progress')} – ${t('title')}`;
+  $('search').hidden = $('groups').hidden = true;
+  first = null;
+  $('received').hidden = !received;
+  $('receivedText').textContent = received ? t(received.key, { n: received.tool ? nameOf(received.tool) : '' }) : '';
+  $('undo').hidden = !received?.back;
+  $('status').textContent = t(list.length ? 'progressText' : 'progressNone');
+  drawGel(tools.filter((x) => store[x.repo]));
+  $('list').replaceChildren(...[[t('weak'), weak, weakRow], [t('perTool'), list, resultRow], [t('waiting'), waiting, waitingRow]].filter(([, l]) => l.length).map((b) => block(...b)));
+}
+
 function drawGel(shown) {
   const on = new Set(shown.map((x) => x.repo));
   const ordered = data.groups.flatMap((g) => tools.filter((x) => x.group === g.id));
@@ -133,7 +192,8 @@ function draw() {
   $('update').hidden = !newer; $('update').textContent = t('update', { v: newer });
   $('aboutList').replaceChildren(...TEXT[lang].aboutList.map((s) => el('li', { textContent: s })));
   $('own').textContent = t('own', { v: VERSION });
-  $('setHead').hidden = true;
+  $('setHead').hidden = $('received').hidden = true;
+  $('search').hidden = false;
   $('note').hidden = !silent; $('note').textContent = t('offline');
   if (problem) { $('status').textContent = t(problem); $('search').hidden = $('groups').hidden = true; return; }
   if (!data) return;
@@ -142,7 +202,9 @@ function draw() {
   const unseen = items && seen ? items.filter((n) => n.date > seen).length : 0;
   $('unseen').hidden = !unseen; $('unseen').textContent = unseen; $('unseen').title = TEXT[lang].unseen(unseen); $('unseen').setAttribute('aria-label', TEXT[lang].unseen(unseen));
   $('views').setAttribute('aria-label', t('views'));
-  for (const [id, on] of [['toTools', !view && !inSets()], ['toSets', inSets()], ['toNews', view]]) on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
+  for (const [id, on] of [['toTools', !view && !inSets() && !inProgress()], ['toSets', inSets()], ['toNews', view], ['toProgress', inProgress()]]) on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
+  $('toProgress').hidden = !inProgress() && !tools.some((x) => x.progress) && !Object.keys(results()).length; // nothing to see before a tool can send
+  if (inProgress()) return drawProgress();
   if (inSets()) return drawSets(q);
   const pool = view ? (items || []).map((n) => n.tool) : tools;
   const found = search(pool, data.groups, q);
@@ -191,6 +253,7 @@ async function start() {
   const old = recall('live');
   live = old && Array.isArray(old.repos) && old.releases && old.asked ? old : null;
   tools = catalog(data, live);
+  takeLink();
   draw();
   loadNews();
   own('collections.json').then((d) => { sets = d.collections; }, () => { sets = undefined; }).then(draw);
@@ -216,7 +279,7 @@ async function checkVersion() {
 /* ---- controls ---- */
 $('q').addEventListener('input', draw);
 $('search').addEventListener('submit', (e) => { e.preventDefault(); if (first) { if (first[0] === '#') { $('q').value = ''; $('q').blur(); } location.assign(first); } });
-addEventListener('hashchange', () => { if (!inNews()) marked = seen; look(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { received = null; if (data) takeLink(); if (!inNews()) marked = seen; look(); scrollTo(0, 0); });
 $('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { group = b.dataset.group; draw(); } });
 $('status').addEventListener('click', (e) => { if (e.target.id === 'clear') { $('q').value = ''; group = ''; draw(); $('q').focus(); } });
 $('list').addEventListener('click', (e) => {
@@ -226,6 +289,15 @@ $('list').addEventListener('click', (e) => {
   remember('pins', [...pins]); draw();
   $('list').querySelector(`[data-pin="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 });
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-drop]'); if (!b) return;
+  const back = results(), { [b.dataset.drop]: _, ...rest } = back;
+  remember('progress', rest);
+  received = { key: 'dropped', tool: data.tools.find((x) => x.repo === b.dataset.drop), back };
+  draw(); $('undo').focus();
+});
+$('undo').addEventListener('click', () => { remember('progress', received.back); received = { key: 'undone' }; draw(); $('received').focus(); });
+addEventListener('storage', (e) => { if (e.key === 'tool-portal:progress' && inProgress()) draw(); });
 $('gel').addEventListener('click', (e) => {
   const lane = e.target.closest('.lane'); if (!lane) return;
   let li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`);
@@ -245,7 +317,7 @@ $('update').addEventListener('click', async () => {
   try { await Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }))); } finally { location.reload(); }
 });
 addEventListener('keydown', (e) => {
-  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT' && !$('aboutBox').open) { e.preventDefault(); $('q').focus(); $('q').select(); }
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'INPUT' && !$('aboutBox').open && !$('search').hidden) { e.preventDefault(); $('q').focus(); $('q').select(); }
 });
 
 draw();
