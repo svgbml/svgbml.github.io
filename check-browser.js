@@ -41,7 +41,7 @@ async function open(browser, { github = 'ok', news = NEWS, start = '', version =
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/status of 40[34]/.test(m.text())) page.errors.push(m.text()); });
   await page.goto(SITE + start);
-  await page.waitForSelector(news ? '.tool' : '#views [aria-current]');
+  await page.waitForSelector(news && start !== '#voortgang' ? '.tool' : '#views [aria-current]');
   return page;
 }
 const names = (p) => p.locator('.tool h3').allTextContents();
@@ -122,12 +122,30 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
   await c.click('#toTools'); await c.waitForSelector('.group'); assert.ok(await c.isVisible('#groups')); assert.ok(!await c.isVisible('#setHead')); assert.deepStrictEqual(c.errors, []);
   await c.goto(`${SITE}#verzameling-bestaat-niet`); await c.waitForFunction(() => /does not exist/.test(document.querySelector('#status').textContent));
 
+  // progress: a link from a tool is kept, counted once, and can be undone; a bad link changes nothing
+  const code = (tool, p, k = 'n') => Buffer.from(JSON.stringify({ v: 1, t: tool, k, p })).toString('base64url');
+  const g = await open(browser, { start: `#voortgang=${code('glass-fracture-practice', [['Volgorde van inslagen', 'Order of impacts', 6, 14], ['Kant van de kracht', 'Side of the force', 9, 10]])}`, deviceScaleFactor: 2 });
+  const receiveIn = async (page, c) => { await page.evaluate((x) => { location.hash = `voortgang=${x}`; }, c); await page.waitForFunction(() => location.hash === '#voortgang'); };
+  await g.waitForSelector('.result'); assert.ok(g.url().endsWith('/#voortgang')); assert.match(await g.textContent('#receivedText'), /ontvangen/);
+  assert.match(await g.locator('.result[data-repo="glass-fracture-practice"]').last().textContent(), /15 van 24 goed \(63%\)/); assert.ok(!await g.isVisible('#search'));
+  await receiveIn(g, code('toxicology-cases', [['Zaak <b>1</b>', 'Case 1', 31, 40]], 'p')); assert.match(await g.textContent('#list'), /31 van 40 punten/); assert.strictEqual(await g.locator('#list b').count(), 0);
+  await g.locator('.result[data-repo="glass-fracture-practice"] summary').click(); await shot(g, 'progress');
+  await receiveIn(g, code('glass-fracture-practice', [['Volgorde van inslagen', 'Order of impacts', 8, 16], ['Kant van de kracht', 'Side of the force', 9, 10]]));
+  assert.strictEqual(await g.evaluate(() => JSON.parse(localStorage['tool-portal:progress'])['glass-fracture-practice'].days[0].slice(1).join()), '17,26');
+  await g.click('#undo'); assert.match(await g.textContent('#list'), /15 van 24/);
+  await g.click('[data-drop="toxicology-cases"]'); assert.ok(!/31 van 40/.test(await g.textContent('#list'))); await g.click('#undo'); assert.match(await g.textContent('#list'), /31 van 40/);
+  for (const bad of ['zzz', code('no-such-tool', [['a', 'b', 1, 2]])]) { await receiveIn(g, bad); assert.match(await g.textContent('#receivedText'), /geen leesbare/); assert.strictEqual(await g.locator('[data-drop]').count(), 2); }
+  await g.reload(); await g.waitForSelector('[data-drop]'); assert.ok(!await g.isVisible('#received')); await g.click('#lang'); assert.match(await g.textContent('#list'), /Order of impacts/);
+  await g.click('#toTools'); await g.waitForSelector('.star'); assert.ok(await g.isVisible('#search')); assert.ok(await g.isVisible('#toProgress'));
+  assert.deepStrictEqual(g.errors, []);
+  const many = `#voortgang=${code('hair-fibre-practice', Array.from({ length: 24 }, (_, i) => [`Vergelijking van vezels onder gekruiste polarisatoren ${i}`, `Part ${i}`, i, 30]))}`;
+
   // GitHub refuses: the list still works and says what may be missing
   const no = await open(browser, { github: 'refuse' });
   await no.waitForSelector('#note:visible'); assert.ok((await names(no)).length >= 18); assert.deepStrictEqual(no.errors, []);
 
-  for (const [name, o] of [['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['news-phone', { start: '#nieuw', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['news', { start: '#nieuw', deviceScaleFactor: 2, news: REAL }], ['news-dark', { start: '#nieuw', colorScheme: 'dark', news: REAL }], ['sets', { start: '#verzamelingen', deviceScaleFactor: 2 }], ['set', { start: '#verzameling-dna' }], ['sets-phone', { start: '#verzamelingen', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
-    const q = await open(browser, o); await q.waitForSelector(o.start ? '.tool' : '[data-repo="new-thing"].tool');
+  for (const [name, o] of [['progress-phone', { start: many, viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['progress-dark', { start: many, colorScheme: 'dark', deviceScaleFactor: 2 }], ['progress-empty', { start: '#voortgang', deviceScaleFactor: 2 }], ['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['news-phone', { start: '#nieuw', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['news', { start: '#nieuw', deviceScaleFactor: 2, news: REAL }], ['news-dark', { start: '#nieuw', colorScheme: 'dark', news: REAL }], ['sets', { start: '#verzamelingen', deviceScaleFactor: 2 }], ['set', { start: '#verzameling-dna' }], ['sets-phone', { start: '#verzamelingen', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
+    const q = await open(browser, o); await q.waitForSelector(name === 'progress-empty' ? '#status:not(:empty)' : o.start ? '.tool' : '[data-repo="new-thing"].tool');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: scrolls sideways`);
     await shot(q, name);
   }

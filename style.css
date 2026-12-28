@@ -80,6 +80,20 @@ main { padding-block:1.6rem 4rem }
 .go .main.plain { background:none; color:var(--act); border:1px solid var(--act) }
 .more { display:flex; justify-content:center; flex-wrap:wrap; font-size:.92rem }
 
+#received { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem; background:var(--gel); padding:.5rem 1rem; border-radius:3px }
+#received p { padding-block:.5rem }
+#undo { text-decoration:underline; margin-left:-.9rem }
+#received + #list, #status + #received { margin-top:1rem }
+#list .result { grid-template-columns:minmax(0,1fr) auto }
+.share { background:var(--gel); height:.6rem; margin-block:.35rem; border-radius:2px; overflow:hidden }
+.share i { display:block; height:100%; background:var(--band) }
+.result summary { cursor:pointer; min-height:2.75rem; display:list-item; padding-top:.6rem; color:var(--act) }
+.result table { width:100%; border-collapse:collapse }
+.result table { table-layout:fixed }
+.result th { text-align:left; font-weight:400; width:40%; padding:.2rem .8rem .2rem 0; overflow-wrap:anywhere }
+.result td:last-child { width:11.5rem; padding-left:.8rem; text-align:right; font-variant-numeric:tabular-nums }
+.result h4 { margin:.9rem 0 .2rem; font-weight:650 }
+
 dialog { border:0; border-radius:4px; padding:1.5rem; max-width:min(40rem,92vw); background:var(--page); color:var(--ink) }
 dialog::backdrop { background:rgba(8,12,28,.65) }
 dialog ul { padding-left:1.2rem; display:grid; gap:.45rem }
@@ -94,12 +108,17 @@ dialog ul { padding-left:1.2rem; display:grid; gap:.45rem }
   header { flex-wrap:wrap; padding-bottom:0; row-gap:.2rem }
   #views { order:3; width:100%; margin-inline:-.9rem }
   #views a { padding-inline:.6rem }
-  #views { margin-inline:-.6rem; gap:0 }
+  #views { margin-inline:-.6rem; gap:0; flex-wrap:wrap; justify-content:flex-start }
+  #views a { white-space:nowrap }
   #list .release, #list .set { grid-template-columns:minmax(0,1fr) }
   .set .go { grid-column:1 }
   .strip { height:3.5rem; justify-content:flex-start }
   .strip .lane { max-width:1.1rem }
-  .release .go { grid-column:1 }
+  .release .go, .result .go { grid-column:1 }
+  #list .result { grid-template-columns:minmax(0,1fr) }
+  .result td:nth-child(2) { display:none }
+  .result th { width:auto }
+  .result td:last-child { width:9.5rem }
   #gel { height:7.5rem }
   .bar button { padding-inline:.6rem }
   #q { font-size:1.1rem; padding-inline:.75rem }
