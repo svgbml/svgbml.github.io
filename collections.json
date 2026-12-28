@@ -1,0 +1,87 @@
+{
+  "collections": [
+    { "id": "dna", "nl": "DNA-practicum", "en": "DNA practical",
+      "textNl": "Van PCR-mix tot sequentie, in de volgorde van het lab.", "textEn": "From PCR mix to sequence, in the order of the lab.",
+      "tools": [
+        { "repo": "labkit_public", "nl": "PCR-mix, primers en agarosegel berekenen", "en": "Calculate the PCR mix, primers and agarose gel" },
+        { "repo": "thermal-cycler-log-reader", "nl": "Nakijken of de PCR-run het programma volgde", "en": "Check whether the PCR run followed its programme" },
+        { "repo": "gel-photo-editor", "nl": "Van de gelfoto een figuur maken", "en": "Turn the gel photo into a figure" },
+        { "repo": "gel-blot-figure-checker", "nl": "De gelfoto nakijken voor je verslag", "en": "Check the gel figure for your report" },
+        { "repo": "raw-qpcr-viewer", "nl": "Een qPCR-run bekijken", "en": "Look at a qPCR run" },
+        { "repo": "sanger-rebasecaller", "nl": "Een onleesbare Sanger-read opnieuw uitlezen", "en": "Read an unreadable Sanger trace again" },
+        { "repo": "species-finder", "nl": "Uitzoeken van welke soort het DNA is", "en": "Find out which species the DNA is from" }
+      ] },
+    { "id": "str", "nl": "STR-profielen", "en": "STR profiles",
+      "textNl": "Oefenen, een profiel uitlezen en veilig delen.", "textEn": "Practise, read a profile and share it safely.",
+      "tools": [
+        { "repo": "str-practice-cases", "nl": "Eerst oefenen met een antwoordblad", "en": "Practise with an answer key first" },
+        { "repo": "str-profile-viewer", "nl": "Allelen benoemen en met referenties vergelijken", "en": "Call alleles and compare with references" },
+        { "repo": "labkit_public", "nl": "Matchkans en verwantschap berekenen", "en": "Calculate match probability and kinship" },
+        { "repo": "trace-anonymiser", "nl": "Namen verwijderen voordat je een bestand deelt", "en": "Remove names before you share a file" }
+      ] },
+    { "id": "forensic-practice", "nl": "Forensisch oefenen", "en": "Forensic practice",
+      "textNl": "Oefeningen met verzonnen sporen en zaken.", "textEn": "Exercises with invented traces and cases.",
+      "match": { "group": "study", "word": "forensisch" },
+      "tools": [ { "repo": "forensic-case-game" } ] },
+    { "id": "microbiology", "nl": "Microbiologie en celkweek", "en": "Microbiology and cell culture",
+      "textNl": "Van verdunnen tot tellen en een figuur maken.", "textEn": "From diluting to counting and making a figure.",
+      "tools": [
+        { "repo": "labkit_public", "nl": "Verdunningsreeks, telkamer en cellen uitzaaien berekenen", "en": "Calculate dilution series, counting chamber and cell seeding" },
+        { "repo": "colony-counter", "nl": "Kolonies op een plaat tellen", "en": "Count colonies on a plate" },
+        { "repo": "gram-stain-counter", "nl": "Bacteriën in een Gramkleuring tellen", "en": "Count bacteria in a Gram stain" },
+        { "repo": "cell-counter", "nl": "Cellen op een microscoopfoto tellen", "en": "Count cells in a microscope photo" },
+        { "repo": "plate-reader-converter", "nl": "Metingen uit de plate reader ordenen", "en": "Tidy the plate reader’s measurements" },
+        { "repo": "growth-curve-viewer", "nl": "Groeicurves van een plaat vergelijken", "en": "Compare the growth curves of a plate" },
+        { "repo": "microscope-figure-maker", "nl": "Een figuur met schaalbalk maken", "en": "Make a figure with a scale bar" }
+      ] },
+    { "id": "protein", "nl": "Eiwitpracticum", "en": "Protein practical",
+      "textNl": "Assays, SDS-PAGE en western blot.", "textEn": "Assays, SDS-PAGE and western blot.",
+      "tools": [
+        { "repo": "plate-reader-converter", "nl": "Metingen uit de plate reader ordenen", "en": "Tidy the plate reader’s measurements" },
+        { "repo": "elisa-report", "nl": "Een ELISA uitwerken tot verslag met tabel en figuur", "en": "Turn an ELISA into a report with table and figure" },
+        { "repo": "labkit_public", "nl": "Standaardcurve en laadschema voor SDS-PAGE berekenen", "en": "Calculate the standard curve and the SDS-PAGE loading scheme" },
+        { "repo": "gel-photo-editor", "nl": "Van de SDS-PAGE-foto een figuur maken", "en": "Turn the SDS-PAGE photo into a figure" },
+        { "repo": "western-blot-measurer", "nl": "De banden op de blot meten", "en": "Measure the bands on the blot" },
+        { "repo": "gel-blot-figure-checker", "nl": "De blotfiguur nakijken voor je verslag", "en": "Check the blot figure for your report" }
+      ] },
+    { "id": "chemistry", "nl": "Chemische analyse", "en": "Chemical analysis",
+      "textNl": "Ruwe metingen van GC, LC, MS, NMR, UV-Vis en FTIR openen.", "textEn": "Open raw GC, LC, MS, NMR, UV-Vis and FTIR data.",
+      "tools": [ { "repo": "chromatogram-viewer" }, { "repo": "mass-spectrum-viewer" }, { "repo": "nmr-viewer" }, { "repo": "spectrum-figure-maker" } ] },
+    { "id": "report", "nl": "Verslag schrijven", "en": "Writing a report",
+      "textNl": "Figuren maken en alles nakijken voordat je inlevert.", "textEn": "Make figures and check everything before you hand it in.",
+      "tools": [
+        { "repo": "StatiViewer", "nl": "Statistiek en grafieken maken", "en": "Make statistics and graphs" },
+        { "repo": "microscope-figure-maker", "nl": "Microscoopfoto’s tot één figuur maken", "en": "Turn microscope photos into one figure" },
+        { "repo": "spectrum-figure-maker", "nl": "Een figuur van spectra maken", "en": "Make a figure of spectra" },
+        { "repo": "gel-blot-figure-checker", "nl": "Gels en blots nakijken", "en": "Check gels and blots" },
+        { "repo": "retraction-checker", "nl": "Ingetrokken bronnen vinden", "en": "Find retracted sources" },
+        { "repo": "report-checker", "nl": "Als laatste het hele Word-verslag nakijken", "en": "Check the whole Word report last" }
+      ] },
+    { "id": "literature", "nl": "Literatuuronderzoek", "en": "Literature review",
+      "textNl": "Van losse pdf’s naar een overzicht dat klopt.", "textEn": "From separate PDFs to an overview you can rely on.",
+      "tools": [
+        { "repo": "paper-reader", "nl": "Markeringen per onderzoeksvraag verzamelen", "en": "Collect highlights per research question" },
+        { "repo": "figure-data-extractor", "nl": "Getallen uit een grafiek halen", "en": "Get the numbers out of a graph" },
+        { "repo": "retraction-checker", "nl": "Controleren of artikelen zijn ingetrokken", "en": "Check whether papers were retracted" }
+      ] },
+    { "id": "money", "nl": "Geld", "en": "Money",
+      "textNl": "Loon, uitgaven, beleggingen en reiskosten.", "textEn": "Pay, spending, investments and travel costs.",
+      "tools": [ { "repo": "payslip-checker" }, { "repo": "bank-export-analyser" }, { "repo": "Investment-tracker" }, { "repo": "trip-costs" } ] },
+    { "id": "minecraft", "nl": "Minecraft", "en": "Minecraft",
+      "textNl": "Mod en rekentools voor Minecraft.", "textEn": "Mod and calculators for Minecraft.",
+      "match": { "group": "games", "word": "minecraft" },
+      "tools": [ { "repo": "MinePather" } ] },
+    { "id": "publish", "nl": "Een tool publiceren", "en": "Publishing a tool",
+      "textNl": "Wat je naloopt voordat en nadat een repository openbaar wordt.", "textEn": "What to go through before and after a repository goes public.",
+      "tools": [
+        { "repo": "tool-starter", "nl": "Beginnen met het sjabloon", "en": "Start from the template" },
+        { "repo": "translation-checker", "nl": "Ontbrekende vertalingen vinden", "en": "Find missing translations" },
+        { "repo": "browser-test-runner", "nl": "Uitproberen in Firefox, Safari en op telefoonformaat", "en": "Try it in Firefox, Safari and at phone size" },
+        { "repo": "pre-publish-checker", "nl": "Persoonsgegevens en sleutels vinden", "en": "Find personal data and keys" },
+        { "repo": "readme-screenshots", "nl": "Afbeeldingen in de README actueel houden", "en": "Keep the pictures in the README current" },
+        { "repo": "release-notes-writer", "nl": "Bericht bij de nieuwe versie schrijven", "en": "Write the notes for the new version" },
+        { "repo": "dead-link-checker", "nl": "Kapotte links opsporen", "en": "Find broken links" },
+        { "repo": "dependency-overview", "nl": "Nalopen of licentieteksten meegaan", "en": "Check that licence texts travel along" }
+      ] }
+  ]
+}
