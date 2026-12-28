@@ -27,6 +27,7 @@
       "tools": [
         { "repo": "labkit_public", "nl": "Verdunningsreeks, telkamer en cellen uitzaaien berekenen", "en": "Calculate dilution series, counting chamber and cell seeding" },
         { "repo": "colony-counter", "nl": "Kolonies op een plaat tellen", "en": "Count colonies on a plate" },
+        { "repo": "gram-stain-counter", "nl": "Bacteriën in een Gramkleuring tellen", "en": "Count bacteria in a Gram stain" },
         { "repo": "cell-counter", "nl": "Cellen op een microscoopfoto tellen", "en": "Count cells in a microscope photo" },
         { "repo": "plate-reader-converter", "nl": "Metingen uit de plate reader ordenen", "en": "Tidy the plate reader’s measurements" },
         { "repo": "microscope-figure-maker", "nl": "Een figuur met schaalbalk maken", "en": "Make a figure with a scale bar" }
