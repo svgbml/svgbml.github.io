@@ -19,7 +19,7 @@ test('tools.json is complete', () => {
     assert.match(t.repo, /^[\w.-]+$/);
     assert.ok(ids.includes(t.group), `${t.repo}: unknown group ${t.group}`);
     for (const l of ['nl', 'en']) { assert.ok(t[l], `${t.repo}: no ${l} text`); assert.ok(typeof t.name === 'string' || t.name[l], `${t.repo}: no ${l} name`); }
-    if (t.file) assert.match(t.file, /^[\w.-]+\.(html|apk)$/);
+    if (t.file) assert.match(t.file, /^[\w.-]+\.(html|apk|zip)$/);
     for (const u of [t.web, t.demo]) if (u) assert.match(u, /^https:\/\//);
   }
   assert.strictEqual(new Set(data.tools.map((t) => t.repo.toLowerCase())).size, data.tools.length, 'a tool is listed twice');

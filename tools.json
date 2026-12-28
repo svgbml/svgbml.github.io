@@ -181,6 +181,8 @@
       "nl": "GitHub Action die na elke wijziging nieuwe screenshots van een webapp maakt.",
       "en": "GitHub Action that takes new screenshots of a web app after every change.",
       "words": "github afbeelding image playwright" },
+    { "repo": "tool-updater", "name": { "nl": "Tool-updater", "en": "Tool Updater" }, "group": "build", "release": "Windows", "file": "Tool-Updater.zip",
+      "nl": "Werkt met één klik alle git-mappen op je computer bij, zonder eigen wijzigingen aan te raken.", "en": "Updates every git folder on your computer in one click and leaves your own changes alone.", "words": "git pull update bijwerken mappen folders powershell" },
     { "repo": "pre-publish-checker", "name": { "nl": "Publiceercheck", "en": "Pre-publish Checker" }, "group": "build", "release": "html", "file": "Pre-publish-Checker.html",
       "nl": "Zoekt namen, sleutels en fotolocaties in een repository voordat je hem openbaar maakt.",
       "en": "Finds names, keys and photo locations in a repository before you make it public.",
