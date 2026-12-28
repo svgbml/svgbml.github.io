@@ -35,6 +35,7 @@
       "textNl": "Assays, SDS-PAGE en western blot.", "textEn": "Assays, SDS-PAGE and western blot.",
       "tools": [
         { "repo": "plate-reader-converter", "nl": "Metingen uit de plate reader ordenen", "en": "Tidy the plate reader’s measurements" },
+        { "repo": "elisa-report", "nl": "Een ELISA uitwerken tot verslag met tabel en figuur", "en": "Turn an ELISA into a report with table and figure" },
         { "repo": "labkit_public", "nl": "Standaardcurve en laadschema voor SDS-PAGE berekenen", "en": "Calculate the standard curve and the SDS-PAGE loading scheme" },
         { "repo": "gel-photo-editor", "nl": "Van de SDS-PAGE-foto een figuur maken", "en": "Turn the SDS-PAGE photo into a figure" },
         { "repo": "western-blot-measurer", "nl": "De banden op de blot meten", "en": "Measure the bands on the blot" },
