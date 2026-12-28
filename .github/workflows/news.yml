@@ -1,0 +1,36 @@
+# Collects the newest release of every tool and puts the list on the branch "news", where the page reads it.
+name: What is new
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # every three hours
+  push:
+    branches: [main]
+    paths: [news.js, .github/workflows/news.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: news
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: node news.js "$RUNNER_TEMP/news.json"
+      # One commit without history: only the newest list matters.
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -q --orphan news
+          git rm -rfq .
+          mv "$RUNNER_TEMP/news.json" news.json
+          git add news.json
+          git commit -qm 'Newest releases'
+          git push -qf origin news
+      # GitHub stops schedules in a repository without activity for 60 days; this keeps the schedule on.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/news.yml/enable"
