@@ -101,6 +101,15 @@ async function refresh(data, old, get, now = Date.now()) {
   return live;
 }
 
+// The releases of the tools on this page, newest first. Notes come from outside, so everything is checked.
+const DAY = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
+function newsOf(news, tools) {
+  if (!news || !Array.isArray(news.items) || !DAY.test(news.at)) return null;
+  return news.items.filter((n) => n && DAY.test(n.date) && String(n.url).startsWith(REPO_URL) && Array.isArray(n.lines))
+    .map((n) => ({ ...n, tool: tools.find((t) => t.repo === n.repo) })).filter((n) => n.tool)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
 // Bands for the lane of a tool: one for each letter of its name, A at the top.
 function bandsOf(name) {
   const count = new Map();
@@ -108,4 +117,4 @@ function bandsOf(name) {
   return [...count].map(([c, n]) => ({ at: 'abcdefghijklmnopqrstuvwxyz'.indexOf(c) / 25, n }));
 }
 
-if (typeof module !== 'undefined') module.exports = { catalog, search, refresh, releaseOf, bandsOf, titleOf, wordsOf, HOUR };
+if (typeof module !== 'undefined') module.exports = { newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, wordsOf, HOUR };

@@ -14,13 +14,14 @@ Zoek op naam, onderwerp of bestandstype. Typ bijvoorbeeld `.ab1` en je ziet welk
 - Web-apps openen, en van de andere tools de nieuwste versie downloaden
 - Tools vastzetten, zodat ze bovenaan staan
 - Nieuwe openbare repositories vanzelf laten zien
+- *Wat is nieuw*: van elke tool de laatste versie met datum en toelichting, de nieuwste bovenaan. Een getal in het menu telt wat er sinds je vorige bezoek bij is gekomen
 - Zichzelf bijwerken: is er een nieuwe versie van de pagina, dan verschijnt er een knop
 
 In de gel heeft elke tool een baan. De bandjes zijn de letters van de naam, met de A bovenaan. Klik op een baan om naar de tool te gaan.
 
 ## Een tool toevoegen
 
-Een nieuwe openbare repository komt vanzelf bij *Nieuw*, met de beschrijving die op GitHub staat. Geef de repository het topic `lab`, `study`, `daily`, `games` of `build` en hij komt direct in die groep.
+Een nieuwe openbare repository komt vanzelf bij *Net toegevoegd*, met de beschrijving die op GitHub staat. Geef de repository het topic `lab`, `study`, `daily`, `games` of `build` en hij komt direct in die groep.
 
 Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`](tools.json):
 
@@ -43,13 +44,19 @@ Voor teksten in twee talen en eigen zoekwoorden zet je de tool in [`tools.json`]
 
 In `hide` staan repositories die niet in de lijst horen.
 
+## Wat is nieuw
+
+De workflow [`news.yml`](.github/workflows/news.yml) haalt elke drie uur de laatste release van elke openbare repository op en zet die op de branch `news`. Direct verversen kan bij *Actions → What is new → Run workflow*.
+
+De toelichting komt uit de tekst bij de release; installatiestappen en controlegetallen blijven weg. Een release met alleen de automatische tekst van GitHub krijgt *Geen toelichting bij deze versie*. Schrijf er dus een paar regels bij. Tools zonder releases staan onderaan genoemd.
+
 ## Verbinding met internet
 
-De pagina vraagt aan `api.github.com` welke openbare repositories er zijn, hoogstens één keer per uur. Alleen voor tools zonder `file` vraagt hij ook naar de nieuwste versie. Je zoektekst blijft in je browser. GitHub staat zonder account [60 verzoeken per uur per internetadres](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) toe. Is dat op, dan werkt de lijst gewoon, maar kunnen nieuwe tools en versienummers ontbreken.
+De pagina vraagt aan `api.github.com` welke openbare repositories er zijn, hoogstens één keer per uur. Alleen voor tools zonder `file` vraagt hij ook naar de nieuwste versie. De lijst met nieuwe versies komt van `raw.githubusercontent.com`. Je zoektekst blijft in je browser. GitHub staat zonder account [60 verzoeken per uur per internetadres](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) toe. Is dat op, dan werkt de lijst gewoon, maar kunnen nieuwe tools en versienummers ontbreken.
 
 ## Voor ontwikkelaars
 
-Gewone HTML, CSS en JavaScript, zonder build: het is een webpagina die GitHub Pages rechtstreeks kan tonen. `portal.js` maakt de lijst en zoekt, `app.js` is de interface, `text.js` bevat de teksten.
+Gewone HTML, CSS en JavaScript, zonder build: het is een webpagina die GitHub Pages rechtstreeks kan tonen. `portal.js` maakt de lijst en zoekt, `app.js` is de interface, `text.js` bevat de teksten en `news.js` verzamelt de releases.
 
 ```
 node --test             # tests, ook of tools.json klopt

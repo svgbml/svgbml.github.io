@@ -29,7 +29,7 @@ async function collect(get, now = new Date()) {
     const all = (await get(`repos/${OWNER}/${name}/releases?per_page=10`)).filter((r) => !r.draft && !r.prerelease);
     if (!all.length) return null;
     const [r] = all.sort((a, b) => b.published_at.localeCompare(a.published_at));
-    return { repo: name, version: r.tag_name.replace(/^v(?=\d)/, ''), date: r.published_at, url: r.html_url, first: all.length === 1, ...summary(r.body, r.name) };
+    return { repo: name, version: r.tag_name.replace(/^\D+(?=\d)/, ''), date: r.published_at, url: r.html_url, first: all.length === 1, ...summary(r.body, r.name) };
   }));
   return { at: now.toISOString(), items: items.filter(Boolean).sort((a, b) => b.date.localeCompare(a.date) || a.repo.localeCompare(b.repo)) };
 }

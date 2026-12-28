@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.0.2'; // same as version.json
+const VERSION = '1.1.0'; // same as version.json
 const FILES = ['./', 'app.js', 'portal.js', 'text.js', 'style.css']; // what an update fetches again
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -9,6 +9,9 @@ const remember = (k, v) => { try { localStorage.setItem(`tool-portal:${k}`, JSON
 let lang = ['nl', 'en'].includes(recall('lang')) ? recall('lang') : navigator.language.startsWith('nl') ? 'nl' : 'en';
 let pins = new Set(Array.isArray(recall('pins')) ? recall('pins') : []);
 let data = null, live = null, tools = [], group = '', newer = '', silent = false, problem = '';
+let news; // undefined: still loading, null: not available
+let seen = recall('seen'), marked = seen; // date of the newest release seen; marked keeps the marks while you look
+const inNews = () => location.hash === '#nieuw';
 const t = (key, vars = {}) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const nameOf = (x) => inLang(x.name, lang);
 
@@ -36,7 +39,32 @@ function row(x) {
   li.dataset.repo = x.repo;
   return li;
 }
-const block = (title, list) => el('section', { className: 'group' }, el('h2', { textContent: title }), el('ul', {}, ...list.map(row)));
+const block = (title, list, make = row) => el('section', { className: 'group' }, el('h2', { textContent: title }), el('ul', {}, ...list.map(make)));
+
+function newsRow(n) {
+  const name = nameOf(n.tool), m = n.tool.main;
+  const lines = n.lines.length ? n.lines : [n.first ? `${t('first')} ${n.tool[lang] || ''}`.trim() : t('plain')];
+  const main = el('a', { href: m.url, className: m.kind === 'code' ? 'main plain' : 'main', textContent: m.kind === 'code' ? t('codeMain') : t(m.kind) });
+  const read = el('a', { href: n.url, textContent: t(n.more ? 'read' : 'release') });
+  for (const a of [main, read]) a.setAttribute('aria-label', `${a.textContent}: ${name}`);
+  const li = el('li', { className: 'tool release' },
+    el('div', {}, el('h3', {}, name, ' ', el('span', { className: 'version', textContent: n.version }), ...(marked && n.date > marked ? [' ', el('span', { className: 'badge', textContent: t('badge') })] : [])),
+      lines.length > 1 ? el('ul', { className: 'notes' }, ...lines.map((s) => el('li', { textContent: s }))) : el('p', { textContent: lines[0] })),
+    el('div', { className: 'go' }, main, el('div', { className: 'more' }, read)));
+  li.dataset.repo = n.repo;
+  return li;
+}
+const locale = () => (lang === 'nl' ? 'nl-NL' : 'en-GB');
+function dayName(date) {
+  const now = new Date(), at = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), days = Math.round((at(now) - at(date)) / 864e5);
+  return days === 0 ? t('today') : days === 1 ? t('yesterday')
+    : date.toLocaleDateString(locale(), { day: 'numeric', month: 'long', ...(date.getFullYear() !== now.getFullYear() && { year: 'numeric' }) });
+}
+function newsBlocks(items) {
+  const days = new Map();
+  for (const n of items) { const d = dayName(new Date(n.date)); days.set(d, [...(days.get(d) || []), n]); }
+  return [...days].map(([d, l]) => block(d, l, newsRow));
+}
 
 function drawGel(shown) {
   const on = new Set(shown.map((x) => x.repo));
@@ -69,11 +97,18 @@ function draw() {
   if (problem) { $('status').textContent = t(problem); $('search').hidden = $('groups').hidden = true; return; }
   if (!data) return;
 
-  const q = $('q').value.trim(), found = search(tools, data.groups, q);
+  const q = $('q').value.trim(), items = newsOf(news, tools), view = inNews();
+  const unseen = items && seen ? items.filter((n) => n.date > seen).length : 0;
+  $('unseen').hidden = !unseen; $('unseen').textContent = unseen; $('unseen').title = TEXT[lang].unseen(unseen); $('unseen').setAttribute('aria-label', TEXT[lang].unseen(unseen));
+  $('views').setAttribute('aria-label', t('views'));
+  for (const [id, on] of [['toTools', !view], ['toNews', view]]) on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current');
+  const pool = view ? (items || []).map((n) => n.tool) : tools;
+  const found = search(pool, data.groups, q);
   const groups = data.groups.filter((g) => tools.some((x) => x.group === g.id));
   if (!groups.some((g) => g.id === group)) group = '';
   const shown = group ? found.filter((x) => x.group === group) : found;
-  first = q && shown.length ? shown[0].main.url : null;
+  const listed = view ? pool.filter((x) => shown.includes(x)) : shown; // releases stay newest first
+  first = q && listed.length ? listed[0].main.url : null;
 
   const focused = document.activeElement && document.activeElement.dataset.group;
   $('groups').replaceChildren(...[{ id: '', nl: t('all'), en: t('all') }, ...groups].map((g) => {
@@ -83,13 +118,21 @@ function draw() {
   }));
   if (focused !== undefined) $('groups').querySelector(`[data-group="${focused}"]`)?.focus();
 
-  drawGel(shown);
+  $('groups').hidden = view && !items;
+  drawGel(view && !items ? tools : shown);
+  if (view && !items) { $('status').textContent = t(news === undefined ? 'loading' : 'noNews'); return $('list').replaceChildren(); }
+  if (view) {
+    const bare = tools.filter((x) => !pool.includes(x)).map(nameOf).join(', ');
+    $('note').hidden = false;
+    $('note').textContent = [t('newsAt', { d: new Date(news.at).toLocaleString(locale(), { dateStyle: 'long', timeStyle: 'short' }) }), bare && t('without', { l: bare })].filter(Boolean).join(' ');
+  }
   if (!shown.length) {
     const g = groups.find((x) => x.id === group);
     $('status').replaceChildren(g ? t('noneIn', { q, g: g[lang] }) : t('none', { q }), ' ', el('button', { type: 'button', id: 'clear', textContent: t('clear') }));
     return $('list').replaceChildren();
   }
   $('status').textContent = q ? TEXT[lang].count(shown.length) : '';
+  if (view) return $('list').replaceChildren(...newsBlocks(items.filter((n) => shown.includes(n.tool)))); // always newest first
   if (q) return $('list').replaceChildren(block(t('results'), shown));
   const pinned = shown.filter((x) => pins.has(x.repo)), rest = shown.filter((x) => !pins.has(x.repo));
   $('list').replaceChildren(...(pinned.length ? [block(t('pinned'), pinned)] : []),
@@ -107,8 +150,20 @@ async function start() {
   live = old && Array.isArray(old.repos) && old.releases && old.asked ? old : null;
   tools = catalog(data, live);
   draw();
+  loadNews();
   try { live = await refresh(data, live, github); remember('live', live); } catch { silent = true; }
   tools = catalog(data, live);
+  draw();
+}
+async function loadNews() {
+  try { news = await github(`https://raw.githubusercontent.com/${OWNER}/${OWNER}.github.io/news/news.json`); } catch { news = null; }
+  if (!newsOf(news, [])) news = null;
+  look();
+}
+// Looking at the list makes everything in it seen. On the very first visit nothing counts as new.
+function look() {
+  const items = newsOf(news, tools), last = items && items.length ? items[0].date : null;
+  if (last && (inNews() || !seen) && (!seen || last > seen)) { marked = seen; seen = last; remember('seen', seen); }
   draw();
 }
 async function checkVersion() {
@@ -118,6 +173,7 @@ async function checkVersion() {
 /* ---- controls ---- */
 $('q').addEventListener('input', draw);
 $('search').addEventListener('submit', (e) => { e.preventDefault(); if (first) location.assign(first); });
+addEventListener('hashchange', () => { if (!inNews()) marked = seen; look(); scrollTo(0, 0); });
 $('groups').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { group = b.dataset.group; draw(); } });
 $('status').addEventListener('click', (e) => { if (e.target.id === 'clear') { $('q').value = ''; group = ''; draw(); $('q').focus(); } });
 $('list').addEventListener('click', (e) => {
@@ -130,7 +186,7 @@ $('list').addEventListener('click', (e) => {
 $('gel').addEventListener('click', (e) => {
   const lane = e.target.closest('.lane'); if (!lane) return;
   let li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`);
-  if (!li) { $('q').value = ''; group = ''; draw(); li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`); }
+  if (!li) { if (inNews()) history.replaceState(null, '', location.pathname); $('q').value = ''; group = ''; draw(); li = $('list').querySelector(`[data-repo="${CSS.escape(lane.dataset.repo)}"]`); }
   li.scrollIntoView({ block: 'center' }); li.querySelector('.main').focus({ preventScroll: true });
 });
 // Pointing at a lane marks its tool, and the other way round.

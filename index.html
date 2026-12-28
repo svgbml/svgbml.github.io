@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Alle tools van svgbml op één pagina, met zoeken. All tools by svgbml on one page, with search.">
 <meta name="color-scheme" content="light dark">
@@ -15,6 +15,10 @@
 <body>
 <header>
   <h1 data-t="head"></h1>
+  <nav id="views">
+    <a href="#" id="toTools" data-t="allTools"></a>
+    <a href="#nieuw" id="toNews"><span data-t="news"></span><b id="unseen" hidden></b></a>
+  </nav>
   <div class="bar">
     <button type="button" id="update" class="solid" hidden></button>
     <button type="button" id="about" data-t="about"></button>

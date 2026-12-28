@@ -1,19 +1,24 @@
 'use strict';
-// node check-browser.js [folder for screenshots]    (needs Playwright; GitHub's answers are made up)
+// node check-browser.js [folder for screenshots] [news.json for the pictures]    (needs Playwright; GitHub's answers are made up)
 const { chromium } = require('playwright');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const shots = process.argv[2];
+const shots = process.argv[2], REAL = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3])) : undefined;
 const SITE = 'https://svgbml.github.io/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const RELEASES = { 'sanger-rebasecaller': 'Sanger-Rebasecaller.html', 'trace-anonymiser': 'Trace-Anonymiser.html', labkit_public: 'Labkit-setup.exe', 'NewsFeeder-releases': 'NewsFeeder.apk', 'pocket-puzzles-releases': 'PocketPuzzles.apk', MinePather: 'a.jar', 'ov-tool': 'OV-tool.apk' };
 const listed = JSON.parse(fs.readFileSync(path.join(__dirname, 'tools.json'))).tools.map((t) => t.repo);
 const repo = (name, more = {}) => ({ name, description: 'Zoekt het droogste moment om te vertrekken.', homepage: '', has_pages: false, topics: [], fork: false, archived: false, pushed_at: 'a', ...more });
 
-async function open(browser, { github = 'ok', version = null, ...options } = {}) {
+const release = (name, date, more = {}) => ({ repo: name, version: '1.2.0', date, url: `https://github.com/svgbml/${name}/releases/tag/v1.2.0`, first: false, more: false, lines: [], ...more });
+const NEWS = { at: '2026-12-28T11:00:00Z', items: [
+  release('ov-tool', '2026-12-27T14:08:24Z', { lines: ['Gebruikt veel minder batterij.'] }), release('rain-window', '2026-12-27T13:36:57Z', { first: true }),
+  release('sanger-rebasecaller', '2026-12-26T12:07:21Z', { more: true, lines: ['Mengpieken herkennen', '<img src=x onerror=alert(1)>'] }), release('not-on-the-page', '2026-12-25T10:00:00Z')] };
+
+async function open(browser, { github = 'ok', news = NEWS, start = '', version = null, ...options } = {}) {
   const ctx = await browser.newContext({ locale: 'nl-NL', viewport: { width: 1280, height: 900 }, ...options });
-  const state = { version, calls: 0 };
+  const state = { version, news, calls: 0 };
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url()), json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     if (u.host === 'api.github.com') {
@@ -23,6 +28,7 @@ async function open(browser, { github = 'ok', version = null, ...options } = {})
       const name = u.pathname.split('/')[3], f = RELEASES[name], base = `https://github.com/svgbml/${name}/releases/`;
       return f ? json({ tag_name: 'v1.2.0', html_url: `${base}tag/v1.2.0`, assets: [{ name: f, browser_download_url: `${base}download/v1.2.0/${f}` }] }) : json({}, 404);
     }
+    if (u.host === 'raw.githubusercontent.com') return state.news ? json(state.news) : json({}, 404);
     if (u.origin + '/' !== SITE) return route.fulfill({ contentType: 'text/html', body: 'elsewhere' });
     const f = path.join(__dirname, u.pathname === '/' ? 'index.html' : u.pathname);
     if (u.pathname === '/version.json' && state.version) return json({ version: state.version });
@@ -33,8 +39,8 @@ async function open(browser, { github = 'ok', version = null, ...options } = {})
   page.state = state; page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/status of 40[34]/.test(m.text())) page.errors.push(m.text()); });
-  await page.goto(SITE);
-  await page.waitForSelector('.tool');
+  await page.goto(SITE + start);
+  await page.waitForSelector(news ? '.tool' : '#views [aria-current]');
   return page;
 }
 const names = (p) => p.locator('.tool h3').allTextContents();
@@ -83,12 +89,32 @@ const shot = async (p, name) => { if (shots) { await p.waitForTimeout(400); awai
   u.state.version = null; await Promise.all([u.waitForEvent('load'), u.click('#update')]);
   await u.waitForSelector('.tool'); assert.ok(!await u.isVisible('#update')); assert.deepStrictEqual(u.errors, []);
 
+  // what is new: newest first, only tools of this page, searchable; a first visit marks nothing
+  const n = await open(browser, { deviceScaleFactor: 2 });
+  await n.waitForFunction(() => localStorage.getItem('tool-portal:seen')); assert.ok(!await n.isVisible('#unseen'));
+  await n.click('#toNews'); await n.waitForSelector('.release');
+  assert.deepStrictEqual(await names(n), ['OV-tool 1.2.0', 'Regenvenster 1.2.0', 'Sanger Rebasecaller 1.2.0']);
+  assert.strictEqual(await n.locator('#list img').count(), 0); assert.match(await n.textContent('.release[data-repo="rain-window"] p'), /^Eerste versie\. Zoekt/);
+  assert.strictEqual(await n.locator('.lane:not(.off)').count(), 3); assert.match(await n.textContent('#note'), /Leeromgeving BML/);
+  await n.fill('#q', '.ab1'); assert.deepStrictEqual(await names(n), ['Sanger Rebasecaller 1.2.0']); await n.fill('#q', '');
+  await n.locator('.lane[data-repo="StatiViewer"]').click(); assert.strictEqual(await n.getAttribute('#toTools', 'aria-current'), 'page');
+  // a newer release: a number in the menu, a mark in the list, and both gone after looking
+  n.state.news = { ...NEWS, items: [release('trip-costs', '2026-12-28T09:00:00Z', { lines: ['Wisselkoersen vanzelf'] }), ...NEWS.items] };
+  await n.reload(); await n.waitForSelector('#unseen:visible'); assert.strictEqual(await n.textContent('#unseen'), '1');
+  await n.click('#toNews'); await n.waitForSelector('.badge'); assert.strictEqual(await n.locator('.badge').count(), 1); assert.ok(!await n.isVisible('#unseen'));
+  await n.click('#lang'); assert.match(await n.textContent('#toNews'), /What’s new/); assert.strictEqual(await n.locator('.badge').count(), 1);
+  await n.click('#toTools'); await n.waitForSelector('.star'); await n.goBack(); await n.waitForSelector('.release'); assert.strictEqual(await n.locator('.badge').count(), 0);
+  assert.deepStrictEqual(n.errors, []);
+  // no list: the page says so, and the tools still work
+  const gone = await open(browser, { news: null, start: '#nieuw' });
+  await gone.waitForFunction(() => /niet worden geladen/.test(document.querySelector('#status').textContent)); await gone.click('#toTools'); await gone.waitForSelector('.tool'); assert.deepStrictEqual(gone.errors, []);
+
   // GitHub refuses: the list still works and says what may be missing
   const no = await open(browser, { github: 'refuse' });
   await no.waitForSelector('#note:visible'); assert.ok((await names(no)).length >= 18); assert.deepStrictEqual(no.errors, []);
 
-  for (const [name, o] of [['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
-    const q = await open(browser, o); await q.waitForSelector('[data-repo="new-thing"].tool');
+  for (const [name, o] of [['phone', { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['dark', { colorScheme: 'dark', deviceScaleFactor: 2 }], ['news-phone', { start: '#nieuw', viewport: { width: 360, height: 740 }, deviceScaleFactor: 2 }], ['news', { start: '#nieuw', deviceScaleFactor: 2, news: REAL }], ['news-dark', { start: '#nieuw', colorScheme: 'dark', news: REAL }], ['zoomed', { viewport: { width: 320, height: 600 } }]]) {
+    const q = await open(browser, o); await q.waitForSelector(o.start ? '.release' : '[data-repo="new-thing"].tool');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: scrolls sideways`);
     await shot(q, name);
   }

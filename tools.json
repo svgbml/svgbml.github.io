@@ -5,7 +5,7 @@
     { "id": "daily", "nl": "Dagelijks", "en": "Everyday" },
     { "id": "games", "nl": "Spellen", "en": "Games" },
     { "id": "build", "nl": "Zelf bouwen", "en": "Building" },
-    { "id": "new", "nl": "Nieuw", "en": "New" }
+    { "id": "new", "nl": "Net toegevoegd", "en": "Just added" }
   ],
   "hide": ["svgbml", "svgbml.github.io"],
   "tools": [

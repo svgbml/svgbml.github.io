@@ -4,7 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { catalog, search, refresh, releaseOf, bandsOf, titleOf, HOUR } = require('./portal.js');
+const { summary, collect } = require('./news.js');
+const { newsOf, catalog, search, refresh, releaseOf, bandsOf, titleOf, HOUR } = require('./portal.js');
 const { TEXT } = require('./text.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const data = JSON.parse(read('tools.json'));
@@ -95,4 +96,31 @@ test('refresh asks GitHub little, and keeps what it knew when GitHub refuses', a
 test('helpers', () => {
   assert.strictEqual(titleOf('rain-window'), 'Rain window');
   assert.deepStrictEqual(bandsOf('Aa b'), [{ at: 0, n: 2 }, { at: 1 / 25, n: 1 }]);
+});
+test('release notes become a few plain lines', () => {
+  const s = (b, t) => summary(b, t).lines;
+  assert.deepStrictEqual(s('**Full Changelog**: https://github.com/svgbml/x/commits/v1'), []);
+  assert.deepStrictEqual(s("## What's Changed\n* Add in-app updater by @svgbml in https://github.com/svgbml/x/pull/2\n\n## New Contributors\n* @a made"), ['Add in-app updater']);
+  assert.deepStrictEqual(s('**Nieuw:** Minder batterij.\n\n**Installeren**\n1. Download `a.apk`\n\nSHA-256: `x`'), ['Minder batterij.']);
+  assert.deepStrictEqual(s('Tool 1.0.0\r\nZie [de uitleg](https://a.b).\r\n\r\nNew since 0.5.0\r\n- Freecam\r\n\r\n| a | b |', 'Tool 1.0.0'), ['Zie de uitleg.', 'Freecam']);
+  const long = summary(`${'woord '.repeat(80)}\nb\nc\nd\ne`);
+  assert.strictEqual(long.lines.length, 4); assert.ok(long.lines[0].length <= 221 && long.lines[0].endsWith('woord…')); assert.ok(long.more);
+  assert.strictEqual(summary('kort').more, false);
+});
+test('collecting takes the newest public release and skips drafts and private repositories', async () => {
+  const rel = (v, d, more = {}) => ({ tag_name: v, name: v, published_at: d, html_url: `https://github.com/svgbml/a/releases/tag/${v}`, body: 'x', draft: false, prerelease: false, ...more });
+  const asked = [];
+  const news = await collect(async (p) => {
+    asked.push(p);
+    if (p.startsWith('users/')) return [{ name: 'a', private: false }, { name: 'geheim', private: true }, { name: 'leeg', private: false }];
+    return p.includes('/a/') ? [rel('v1.0', '2026-01-01T00:00:00Z'), rel('v3', '2026-03-01T00:00:00Z', { draft: true }), rel('android-v2.0', '2026-02-01T00:00:00Z')] : [];
+  });
+  assert.deepStrictEqual(news.items.map((n) => [n.repo, n.version, n.first]), [['a', '2.0', false]]);
+  assert.ok(!asked.some((p) => p.includes('geheim')));
+});
+test('the page shows only releases of its own tools, newest first, and refuses other addresses', () => {
+  const item = (repo, date, url = `https://github.com/svgbml/${repo}/releases/tag/v1`) => ({ repo, version: '1', date, url, lines: [] });
+  const items = [item('rain-window', '2026-01-01T00:00:00Z'), item('ov-tool', '2026-02-01T00:00:00Z'), item('unknown', '2026-02-01T00:00:00Z'), item('MinePather', '2026-02-01T00:00:00Z', 'javascript:alert(1)')];
+  assert.deepStrictEqual(newsOf({ at: '2026-02-02T00:00:00Z', items }, catalog(data, null)).map((n) => n.repo), ['ov-tool', 'rain-window']);
+  assert.strictEqual(newsOf(null, []), null); assert.strictEqual(newsOf({ items: 3 }, []), null);
 });
